@@ -26,7 +26,6 @@ snapshots["Link previews tests trigger mouseenter event without response to show
 `<div
   class="tooltip"
   data-linkpreview-href="http://localhost:8000/link.html"
-  style="display: none;"
 >
   <div class="tooltip-content">
     Loading...
