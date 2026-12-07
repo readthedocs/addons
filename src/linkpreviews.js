@@ -31,6 +31,20 @@ const TOOLTIP_DATA_HREF = "data-linkpreview-href";
 // The key is the URL and the value is the JSON response.
 const cachedRemoteResponses = {};
 
+/**
+ * Return the background color the page shows behind ``element``,
+ * so the preview matches the theme (including dark mode).
+ */
+function getBackgroundColor(element) {
+  for (let el = element; el; el = el.parentElement) {
+    const color = window.getComputedStyle(el).backgroundColor;
+    if (color && color !== "transparent" && !/, 0\)$/.test(color)) {
+      return color;
+    }
+  }
+  return "#fff";
+}
+
 function setupTooltip(el, doctoolname, doctoolversion, selector) {
   // Take the provided element and setup the listeners required to
   // make the linkpreviews work
@@ -121,7 +135,9 @@ function setupTooltip(el, doctoolname, doctoolversion, selector) {
           const content = data["content"];
           newTooltip.firstChild.innerHTML = content;
           newTooltip.style.display = "flex";
-          const arrowElement = newTooltip.querySelector(".arrow");
+          const arrowElement = newTooltip.querySelector(
+            ".readthedocs-linkpreview-arrow",
+          );
           computePosition(anchorElement, newTooltip, {
             placement: "right",
             middleware: [
@@ -182,13 +198,16 @@ function setupTooltip(el, doctoolname, doctoolversion, selector) {
       return existingTooltip;
     } else {
       const newTooltip = document.createElement("div");
-      newTooltip.insertAdjacentHTML("afterbegin", '<div class="arrow"></div>');
       newTooltip.insertAdjacentHTML(
         "afterbegin",
-        '<div class="tooltip-content">Loading...</div>',
+        '<div class="readthedocs-linkpreview-arrow"></div>',
+      );
+      newTooltip.insertAdjacentHTML(
+        "afterbegin",
+        '<div class="readthedocs-linkpreview-content">Loading...</div>',
       );
       newTooltip.setAttribute(TOOLTIP_DATA_HREF, anchorElement.href);
-      newTooltip.classList.add("tooltip");
+      newTooltip.classList.add("readthedocs-linkpreview");
       // Place the tooltip next to the main content, instead of at the end of
       // the body, so theme styles scoped to its container (e.g. `.rst-content`)
       // apply to the preview as well.
@@ -198,6 +217,10 @@ function setupTooltip(el, doctoolname, doctoolversion, selector) {
       } else {
         document.body.insertAdjacentElement("beforeend", newTooltip);
       }
+      newTooltip.style.setProperty(
+        "--readthedocs-linkpreview-background",
+        getBackgroundColor(newTooltip.parentElement),
+      );
       // Let's add event listeners on the tooltip as well, to prevent hiding, when
       // mouse moves away from the anchor element
       newTooltip.addEventListener("mouseenter", cancelHideDelay);

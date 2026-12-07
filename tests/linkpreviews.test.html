@@ -40,7 +40,9 @@
           // Restore the fake server to its original state
           server.restore();
 
-          document.querySelectorAll("div.tooltip").forEach((el) => el.remove());
+          document
+            .querySelectorAll("div.readthedocs-linkpreview")
+            .forEach((el) => el.remove());
           document
             .querySelectorAll(".link-preview")
             .forEach((el) => el.classList.remove("link-preview"));
@@ -99,11 +101,11 @@
             // We need to wait a fraction of second to give some time to the
             // tooltip to be displayed.
             await waitUntil(
-              () => document.querySelector(".tooltip"),
+              () => document.querySelector(".readthedocs-linkpreview"),
               "Tooltip was not rendered",
             );
 
-            const tooltip = document.querySelector(".tooltip");
+            const tooltip = document.querySelector(".readthedocs-linkpreview");
             expect(tooltip).to.have.attribute("data-linkpreview-href");
             // The tooltip will have the "Loading..."  content
             await expect(tooltip).dom.to.equalSnapshot();
@@ -126,11 +128,11 @@
             link.dispatchEvent(mouseenterEvent);
 
             await waitUntil(
-              () => document.querySelector(".tooltip section"),
+              () => document.querySelector(".readthedocs-linkpreview section"),
               "Tooltip content was not found",
             );
 
-            const tooltip = document.querySelector(".tooltip");
+            const tooltip = document.querySelector(".readthedocs-linkpreview");
             expect(tooltip).to.have.attribute("data-linkpreview-href");
             // The tooltip is placed right after the main content, so theme styles apply
             expect(document.querySelector("main").nextElementSibling).to.equal(
