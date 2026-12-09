@@ -189,7 +189,15 @@ function setupTooltip(el, doctoolname, doctoolversion, selector) {
       );
       newTooltip.setAttribute(TOOLTIP_DATA_HREF, anchorElement.href);
       newTooltip.classList.add("tooltip");
-      document.body.insertAdjacentElement("beforeend", newTooltip);
+      // Place the tooltip next to the main content, instead of at the end of
+      // the body, so theme styles scoped to its container (e.g. `.rst-content`)
+      // apply to the preview as well.
+      const root = selector ? document.querySelector(selector) : null;
+      if (root && root !== document.body) {
+        root.insertAdjacentElement("afterend", newTooltip);
+      } else {
+        document.body.insertAdjacentElement("beforeend", newTooltip);
+      }
       // Let's add event listeners on the tooltip as well, to prevent hiding, when
       // mouse moves away from the anchor element
       newTooltip.addEventListener("mouseenter", cancelHideDelay);

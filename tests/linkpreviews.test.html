@@ -132,6 +132,10 @@
 
             const tooltip = document.querySelector(".tooltip");
             expect(tooltip).to.have.attribute("data-linkpreview-href");
+            // The tooltip is placed right after the main content, so theme styles apply
+            expect(document.querySelector("main").nextElementSibling).to.equal(
+              tooltip,
+            );
             // The tooltip should have the content from the response (title and paragraph)
             // Ignore style attributes as Tippy.js calculates positioning dynamically,
             // which can vary slightly between environments (e.g., local vs CI)
