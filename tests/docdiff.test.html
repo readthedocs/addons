@@ -11,7 +11,10 @@
       import { runTests } from "@web/test-runner-mocha";
       import { default as sinon } from "sinon";
       import { default as nise } from "nise";
-      import { EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW } from "../src/events";
+      import {
+        EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW,
+        EVENT_READTHEDOCS_DOCDIFF_BASE_CHANGED,
+      } from "../src/events";
       import * as docdiff from "../src/docdiff";
 
       let server;
@@ -68,6 +71,74 @@
 
             const content = document.querySelector("main");
             await expect(content).dom.to.equalSnapshot();
+          });
+
+          it("diffs again against a new base when told to", async () => {
+            // No "g" flag: a global regex keeps state between matches and
+            // would stop matching on the second request.
+            const matchMockedUrl = /.+/;
+            server.respondWith("GET", matchMockedUrl, [
+              200,
+              {},
+              '{"url":"","fragment":null,"content":"<main><section><h1>Old title</h1></section></main>","external":false}',
+            ]);
+
+            const addon = new docdiff.DocDiffAddon(config);
+            const element = document.querySelector("readthedocs-docdiff");
+            // The previous test leaves a cached diff showing: start clean.
+            document.dispatchEvent(new CustomEvent("readthedocs-docdiff-hide"));
+            element.cachedRemoteResponse = null;
+            await waitUntil(() => !document.querySelector(".doc-diff-added"));
+
+            document.dispatchEvent(
+              new CustomEvent(EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW),
+            );
+            await waitUntil(() => document.querySelector(".doc-diff-added"));
+            expect(server.requests).to.have.length(1);
+
+            document.dispatchEvent(
+              new CustomEvent(EVENT_READTHEDOCS_DOCDIFF_BASE_CHANGED, {
+                detail: {
+                  baseUrl: "http://project.readthedocs.io/en/stable/",
+                  version: "stable",
+                },
+              }),
+            );
+            await waitUntil(() => server.requests.length === 2);
+            expect(decodeURIComponent(server.requests[1].url)).to.contain(
+              "url=http://project.readthedocs.io/en/stable/",
+            );
+            await waitUntil(() => document.querySelector(".doc-diff-added"));
+            expect(element.enabled).to.be.true;
+
+            document.dispatchEvent(new CustomEvent("readthedocs-docdiff-hide"));
+          });
+
+          it("takes the base version from the URL", async () => {
+            const url = new URL(window.location.href);
+            url.searchParams.set(docdiff.DOCDIFF_BASE_URL_PARAM, "stable");
+            window.history.replaceState({}, "", url);
+
+            config.versions = {
+              active: [
+                {
+                  slug: "stable",
+                  urls: {
+                    documentation: "http://project.readthedocs.io/en/stable/",
+                  },
+                },
+              ],
+            };
+            config.readthedocs = { resolver: { filename: "/guide.html" } };
+            const addon = new docdiff.DocDiffAddon(config);
+            const element = document.querySelector("readthedocs-docdiff");
+            expect(element.baseUrl).to.equal(
+              "http://project.readthedocs.io/en/stable/guide.html",
+            );
+
+            element.baseUrl = null;
+            url.searchParams.delete(docdiff.DOCDIFF_BASE_URL_PARAM);
+            window.history.replaceState({}, "", url);
           });
 
           it("check root selector is in current document before making request", async () => {

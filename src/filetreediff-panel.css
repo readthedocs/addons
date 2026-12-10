@@ -38,6 +38,12 @@
   cursor: pointer;
 }
 
+/* "Show diff vs <version>": tuck the word against its neighbours. */
+:host > div > div > span.base-label {
+  margin: 0 -0.25em;
+  color: var(--readthedocs-flyout-v2-muted-color, rgb(150, 150, 150));
+}
+
 :host > div > div > input.file-filter {
   width: 9em;
   padding: 0.25em 0.5em;

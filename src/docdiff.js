@@ -14,6 +14,7 @@ import * as visualDomDiff from "visual-dom-diff";
 
 import {
   EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW,
+  EVENT_READTHEDOCS_DOCDIFF_BASE_CHANGED,
   EVENT_READTHEDOCS_DOCDIFF_HIDE,
   EVENT_READTHEDOCS_ROOT_DOM_CHANGED,
 } from "./events";
@@ -22,6 +23,7 @@ import { default as objectPath } from "object-path";
 import {
   AddonBase,
   getQueryParam,
+  getLinkWithFilename,
   docTool,
   IS_LOCALHOST_DEVELOPMENT,
   IS_TESTING,
@@ -30,6 +32,26 @@ import { EMBED_API_ENDPOINT } from "./constants";
 
 export const DOCDIFF_URL_PARAM = "readthedocs-diff";
 export const DOCDIFF_CHUNK_URL_PARAM = "readthedocs-diff-chunk";
+// Slug of the version to diff against instead of the configured base.
+export const DOCDIFF_BASE_URL_PARAM = "readthedocs-diff-base";
+
+/**
+ * The page of ``versionSlug`` that matches the current one, or null when the
+ * version is not active.
+ */
+export function getBaseUrlForVersion(config, versionSlug) {
+  const version = objectPath
+    .get(config, "versions.active", [])
+    .find((v) => v.slug === versionSlug);
+  if (!version) {
+    return null;
+  }
+  const url = getLinkWithFilename(
+    version.urls.documentation,
+    objectPath.get(config, "readthedocs.resolver.filename"),
+  );
+  return url ? url.href : null;
+}
 
 /**
  * visual-dom-diff options
@@ -104,6 +126,12 @@ export class DocDiffElement extends LitElement {
       objectPath.get(this.config, "addons.options.root_selector") ||
       docTool.getRootSelector();
 
+    // A different base chosen by the reader survives in the URL.
+    const baseVersion = getQueryParam(DOCDIFF_BASE_URL_PARAM);
+    if (baseVersion) {
+      this.baseUrl = getBaseUrlForVersion(this.config, baseVersion);
+    }
+
     // NOTE: maybe there is a better way to inject this styles?
     // Conditionally inject our base styles
     if (this.injectStyles) {
@@ -157,7 +185,7 @@ export class DocDiffElement extends LitElement {
     if (this.cachedRemoteResponse !== null) {
       promiseData = Promise.resolve(this.cachedRemoteResponse);
     } else {
-      const baseURL = this.config.addons.doc_diff.base_url;
+      const baseURL = this.baseUrl || this.config.addons.doc_diff.base_url;
       const url = this.getEmbedURL(baseURL);
       promiseData = fetch(url).then((response) => {
         if (!response.ok) {
@@ -272,6 +300,16 @@ export class DocDiffElement extends LitElement {
     this.disableDocDiff();
   };
 
+  _handleBaseChanged = (e) => {
+    this.baseUrl = e.detail.baseUrl;
+    this.cachedRemoteResponse = null;
+    // Redo the diff against the new base if one is showing.
+    if (this.enabled) {
+      this.disableDocDiff();
+      this.enableDocDiff();
+    }
+  };
+
   connectedCallback() {
     super.connectedCallback();
 
@@ -283,6 +321,10 @@ export class DocDiffElement extends LitElement {
       EVENT_READTHEDOCS_DOCDIFF_HIDE,
       this._handleHideDocDiff,
     );
+    document.addEventListener(
+      EVENT_READTHEDOCS_DOCDIFF_BASE_CHANGED,
+      this._handleBaseChanged,
+    );
   }
 
   disconnectedCallback() {
@@ -293,6 +335,10 @@ export class DocDiffElement extends LitElement {
     document.removeEventListener(
       EVENT_READTHEDOCS_DOCDIFF_HIDE,
       this._handleHideDocDiff,
+    );
+    document.removeEventListener(
+      EVENT_READTHEDOCS_DOCDIFF_BASE_CHANGED,
+      this._handleBaseChanged,
     );
     super.disconnectedCallback();
   }

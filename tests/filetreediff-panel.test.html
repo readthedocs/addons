@@ -61,6 +61,75 @@
             expect(options(element).length).to.equal(3);
           });
 
+          it("offers the other versions as the base to compare with", async () => {
+            const config = configWith([file("guide.html")]);
+            config.addons.doc_diff = {
+              enabled: true,
+              base_url: "https://project.readthedocs.io/en/latest/guide.html",
+            };
+            config.versions.active = [
+              {
+                slug: "stable",
+                urls: {
+                  documentation: "https://project.readthedocs.io/en/stable/",
+                },
+              },
+              {
+                slug: "latest",
+                urls: {
+                  documentation: "https://project.readthedocs.io/en/latest/",
+                },
+              },
+              { slug: "1", urls: { documentation: "" } },
+            ];
+            config.readthedocs = { resolver: { filename: "/guide.html" } };
+
+            const element = await render(config);
+            const select = element.shadowRoot.querySelector(
+              'select[aria-label="Compare with"]',
+            );
+            // The configured base is recognised, the PR itself is left out.
+            expect(
+              [...select.options].map((o) => o.textContent.trim()),
+            ).to.deep.equal(["Base version", "stable", "latest"]);
+            expect(select.value).to.equal("latest");
+            expect(
+              element.shadowRoot
+                .querySelector("span.base-label")
+                .textContent.trim(),
+            ).to.equal("vs");
+
+            const events = [];
+            document.addEventListener(
+              "readthedocs-docdiff-base-changed",
+              (e) => events.push(e.detail),
+              { once: true },
+            );
+            // Picking a base while the diff is off switches it on.
+            document.addEventListener(
+              "readthedocs-docdiff-added-removed-show",
+              () => events.push("show"),
+              { once: true },
+            );
+            select.value = "stable";
+            select.dispatchEvent(new Event("change"));
+            await elementUpdated(element);
+
+            expect(events).to.deep.equal([
+              {
+                baseUrl: "https://project.readthedocs.io/en/stable/guide.html",
+                version: "stable",
+              },
+              "show",
+            ]);
+            const url = new URL(window.location.href);
+            expect(url.searchParams.get("readthedocs-diff-base")).to.equal(
+              "stable",
+            );
+            url.searchParams.delete("readthedocs-diff-base");
+            window.history.replaceState({}, "", url);
+          });
+
           it("narrows a long list with the filter box", async () => {
             const many = Array.from({ length: 12 }, (_, i) =>
               file(i < 4 ? `guides/page-${i}.html` : `api/page-${i}.html`),
