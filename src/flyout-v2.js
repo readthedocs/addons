@@ -221,6 +221,9 @@ export class FlyoutV2Element extends LitElement {
     this._dismissHamburger();
     // One dropdown at a time.
     this._closeNotifications();
+    // Switching is activity: start the idle clock over.
+    this._cancelCollapse();
+    this._scheduleCollapse();
   }
 
   // The list also opens on hover and focus, so after a pick drop focus and,
@@ -721,25 +724,32 @@ export class FlyoutV2Element extends LitElement {
     }
   }
 
-  updated(changedProperties) {
+  async updated(changedProperties) {
     if (!changedProperties.has("activePanel") || !this._widthBefore) {
       return;
     }
     const before = this._widthBefore;
     this._widthBefore = null;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
 
     const container = this._container();
+    const content = container.querySelector(".bar-content");
+    // An addon that is its own element renders after this one. Measuring
+    // before it has would animate towards an empty bar and then snap.
+    await content.firstElementChild?.updateComplete;
     const after = container.getBoundingClientRect().width;
-    if (
-      before === after ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+
+    const timing = { duration: 200, easing: "ease" };
+    content.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    if (before === after) {
       return;
     }
     container.classList.add("resizing");
     const animation = container.animate(
       [{ width: `${before}px` }, { width: `${after}px` }],
-      { duration: 200, easing: "ease" },
+      timing,
     );
     animation.onfinish = animation.oncancel = () =>
       container.classList.remove("resizing");
@@ -781,8 +791,6 @@ export class FlyoutV2Element extends LitElement {
 
   _onFlyoutShow = () => {
     this._switchPanel(PANEL_MENU);
-    this._cancelCollapse();
-    this._scheduleCollapse();
   };
 
   // The bar has no closed state: hiding it tucks it away to its handle.
@@ -796,7 +804,6 @@ export class FlyoutV2Element extends LitElement {
   _onSearchShow = () => {
     if (this._searchEnabled) {
       this._switchPanel(PANEL_SEARCH);
-      this._cancelCollapse();
       this._focusSearch();
     }
   };
@@ -804,8 +811,6 @@ export class FlyoutV2Element extends LitElement {
   _onPanelSet = (e) => {
     if (e.detail?.panel) {
       this._switchPanel(e.detail.panel);
-      this._cancelCollapse();
-      this._scheduleCollapse();
     }
   };
 

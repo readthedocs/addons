@@ -16,6 +16,8 @@
     --readthedocs-flyout-v2-center-offset: 14em;
     /* Gap between the bar and the screen edges it does not sit on. */
     --readthedocs-flyout-v2-edge-offset: 1em;
+    /* Gap between the bar and the cards that drop out of it. */
+    --readthedocs-flyout-v2-overlay-gap: 0.4em;
 
     --readthedocs-flyout-v2-color: rgb(220, 220, 220);
     --readthedocs-flyout-v2-muted-color: rgb(150, 150, 150);
@@ -74,7 +76,11 @@
     var(--readthedocs-flyout-v2-tx),
     var(--readthedocs-flyout-v2-ty)
   );
-  transition: transform 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .container.top-center {
@@ -108,7 +114,7 @@
 .container.top-right .hamburger-dropdown,
 .container.bottom-right .hamburger-dropdown {
   left: auto;
-  right: 0;
+  right: -1px;
 }
 
 .container.bottom-left,
@@ -199,6 +205,44 @@
   .container {
     transition: none;
   }
+
+  .hamburger-dropdown,
+  .bell-dropdown {
+    animation: none;
+  }
+}
+
+/* ---- Overlays ----
+ * The addon list, the notification and the search results are all cards
+ * detached from the bar by the same gap, and fade in the same way. */
+
+@keyframes readthedocs-flyout-v2-overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--readthedocs-flyout-v2-overlay-shift));
+  }
+}
+
+.hamburger-dropdown,
+.bell-dropdown {
+  --readthedocs-flyout-v2-overlay-shift: -0.3em;
+  position: absolute;
+  top: calc(100% + var(--readthedocs-flyout-v2-overlay-gap));
+  background-color: var(--readthedocs-flyout-v2-background-color);
+  border: 1px solid var(--readthedocs-flyout-v2-divider-color);
+  border-radius: 0.5em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  animation: readthedocs-flyout-v2-overlay-in 0.15s ease-out;
+}
+
+/* At the bottom of the screen they open upward instead. */
+.container.bottom-left .hamburger-dropdown,
+.container.bottom-right .hamburger-dropdown,
+.container.bottom-left .bell-dropdown,
+.container.bottom-right .bell-dropdown {
+  --readthedocs-flyout-v2-overlay-shift: 0.3em;
+  top: auto;
+  bottom: calc(100% + var(--readthedocs-flyout-v2-overlay-gap));
 }
 
 /* ---- Notifications bell ---- */
@@ -250,20 +294,16 @@
  * screen wherever the bell ends up. */
 .bell-dropdown {
   display: none;
-  position: absolute;
-  top: 100%;
   left: -1px;
   z-index: 1;
+  box-sizing: border-box;
+  /* As wide as the bar when it fits, so the two read as one unit. */
+  min-width: calc(100% + 2px);
   width: max-content;
   max-width: min(
     40em,
     calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset))
   );
-  background-color: var(--readthedocs-flyout-v2-background-color);
-  border: 1px solid var(--readthedocs-flyout-v2-divider-color);
-  border-top: none;
-  border-radius: 0 0 0.4em 0.4em;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 .bell-wrap.open .bell-dropdown {
@@ -276,20 +316,9 @@
   right: -1px;
 }
 
-.container.bottom-left .bell-dropdown,
-.container.bottom-right .bell-dropdown {
-  top: auto;
-  bottom: 100%;
-  border-top: 1px solid var(--readthedocs-flyout-v2-divider-color);
-  border-bottom: none;
-  border-radius: 0.4em 0.4em 0 0;
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.3);
-}
-
 /* ---- Hamburger ---- */
 
 .hamburger {
-  position: relative;
   flex-shrink: 0;
 }
 
@@ -316,26 +345,30 @@
 
 .hamburger-dropdown {
   display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
+  left: -1px;
   flex-direction: column;
   gap: 0.1em;
   padding: 0.25em;
-  background-color: var(--readthedocs-flyout-v2-background-color);
-  border-radius: 0 0 0.4em 0.4em;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   /* Above the notification and search overlays. */
   z-index: 2;
 }
 
-/* At the bottom of the screen the list opens upward instead. */
-.container.bottom-left .hamburger-dropdown,
-.container.bottom-right .hamburger-dropdown {
-  top: auto;
-  bottom: 100%;
-  border-radius: 0.4em 0.4em 0 0;
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.3);
+/* The gap must not drop the hover that keeps the list open. The bridge
+ * overlaps both edges by a few pixels: the list's border and sub-pixel
+ * rounding would otherwise leave a strip where the list closes mid-move. */
+.hamburger-dropdown::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--readthedocs-flyout-v2-overlay-gap) + 4px);
+  bottom: calc(100% - 1px);
+}
+
+.container.bottom-left .hamburger-dropdown::before,
+.container.bottom-right .hamburger-dropdown::before {
+  bottom: auto;
+  top: calc(100% - 1px);
 }
 
 .hamburger.open .hamburger-dropdown,

@@ -7,10 +7,15 @@
     <script type="module">
       import { expect, elementUpdated } from "@open-wc/testing";
       import { runTests } from "@web/test-runner-mocha";
+      import { defaultStyleSheet } from "../src/defaults.js";
       import * as flyoutV2 from "../src/flyout-v2";
       import { NotificationAddon } from "../src/notification";
 
       let config;
+
+      // The bar's sizes and offsets are :root variables that the application
+      // adopts at startup; do the same so layout matches production.
+      document.adoptedStyleSheets = [defaultStyleSheet];
 
       // Flyout v2 only activates with this query param.
       const url = new URL(window.location.href);
@@ -251,6 +256,8 @@
             );
             // In a window too narrow for either addon both fill the bar and
             // there is nothing to animate.
+            // The animation starts once the new addon has rendered.
+            await sleep(30);
             if (container.getBoundingClientRect().width !== widthBefore) {
               expect(container.getAnimations().length).to.equal(1);
             }
