@@ -14,6 +14,8 @@
      * grows to the right, so the hamburger never moves. Half the width of
      * the default addon centres it. */
     --readthedocs-flyout-v2-center-offset: 14em;
+    /* Gap between the bar and the screen edges it does not sit on. */
+    --readthedocs-flyout-v2-edge-offset: 1em;
 
     --readthedocs-flyout-v2-color: rgb(220, 220, 220);
     --readthedocs-flyout-v2-muted-color: rgb(150, 150, 150);
@@ -27,8 +29,8 @@
 }
 
 /* ---- Themes ----
- * The variables above are the dark theme and the default. The light values
- * live twice: once for an explicit choice and once for "system". */
+ * The variables above are the dark theme and the default. "system" is
+ * resolved to one of the two by the element. */
 
 .container.theme-light {
   --readthedocs-flyout-v2-color: rgb(64, 64, 64);
@@ -41,28 +43,9 @@
   --readthedocs-flyout-v2-divider-color: rgb(224, 224, 224);
 }
 
-@media (prefers-color-scheme: light) {
-  .container.theme-system {
-    --readthedocs-flyout-v2-color: rgb(64, 64, 64);
-    --readthedocs-flyout-v2-muted-color: rgb(110, 110, 110);
-    --readthedocs-flyout-v2-background-color: rgb(252, 252, 252);
-    --readthedocs-flyout-v2-active-color: #1f8f4f;
-    --readthedocs-flyout-v2-hover-background-color: rgba(0, 0, 0, 0.06);
-    --readthedocs-flyout-v2-field-background-color: rgba(0, 0, 0, 0.06);
-    --readthedocs-flyout-v2-item-link-color: rgb(24, 24, 24);
-    --readthedocs-flyout-v2-divider-color: rgb(224, 224, 224);
-  }
-}
-
 /* The logo mark is white; flip it on light backgrounds. */
 .container.theme-light .bar-branding img {
   filter: invert(1);
-}
-
-@media (prefers-color-scheme: light) {
-  .container.theme-system .bar-branding img {
-    filter: invert(1);
-  }
 }
 
 /* ---- Bar ---- */
@@ -70,11 +53,12 @@
 .container {
   position: fixed;
   z-index: 3000;
+  box-sizing: border-box;
   display: flex;
   align-items: flex-start;
   gap: 0.25em;
   padding-right: 0.5em;
-  max-width: calc(100vw - 2em);
+  max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
   font-family: var(--readthedocs-flyout-v2-font-family);
   font-size: var(--readthedocs-flyout-v2-font-size);
   line-height: var(--readthedocs-flyout-v2-line-height);
@@ -96,17 +80,20 @@
 .container.top-center {
   top: 0;
   left: calc(50% - var(--readthedocs-flyout-v2-center-offset));
-  max-width: calc(50vw + var(--readthedocs-flyout-v2-center-offset) - 1em);
+  max-width: calc(
+    50vw + var(--readthedocs-flyout-v2-center-offset) -
+      var(--readthedocs-flyout-v2-edge-offset)
+  );
 }
 
 .container.top-left {
   top: 0;
-  left: 1em;
+  left: var(--readthedocs-flyout-v2-edge-offset);
 }
 
 .container.top-right {
   top: 0;
-  right: 1em;
+  right: var(--readthedocs-flyout-v2-edge-offset);
 }
 
 /* Anchored to the right: the hamburger sits at the fixed edge and the
@@ -124,25 +111,32 @@
   right: 0;
 }
 
-.container.top-right .bell-dropdown,
-.container.bottom-right .bell-dropdown {
-  right: auto;
-  left: -0.5em;
-}
-
 .container.bottom-left,
 .container.bottom-right {
-  bottom: 1em;
+  bottom: var(--readthedocs-flyout-v2-edge-offset);
   border-radius: 0.5em;
   border-top: 1px solid var(--readthedocs-flyout-v2-divider-color);
 }
 
 .container.bottom-left {
-  left: 1em;
+  left: var(--readthedocs-flyout-v2-edge-offset);
 }
 
 .container.bottom-right {
-  right: 1em;
+  right: var(--readthedocs-flyout-v2-edge-offset);
+}
+
+/* Narrow screens: every position hugs the anchored side and may use the
+ * whole width; content that still does not fit scrolls sideways. */
+@media (max-width: 600px) {
+  .container {
+    --readthedocs-flyout-v2-edge-offset: 0.5em;
+  }
+
+  .container.top-center {
+    left: var(--readthedocs-flyout-v2-edge-offset);
+    max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
+  }
 }
 
 /* ---- Auto-hide ----
@@ -160,7 +154,8 @@
 .container.collapsed.bottom-left,
 .container.collapsed.bottom-right {
   --readthedocs-flyout-v2-ty: calc(
-    100% - var(--readthedocs-flyout-v2-handle-size)
+    100% + var(--readthedocs-flyout-v2-edge-offset) -
+      var(--readthedocs-flyout-v2-handle-size)
   );
 }
 
@@ -209,7 +204,6 @@
 /* ---- Notifications bell ---- */
 
 .bell-wrap {
-  position: relative;
   flex-shrink: 0;
 }
 
@@ -251,14 +245,20 @@
   background-color: var(--readthedocs-flyout-v2-active-color);
 }
 
+/* Positioned against the bar, not the bell: it starts at the edge the bar
+ * is anchored to and grows the same way the bar does, so it stays on
+ * screen wherever the bell ends up. */
 .bell-dropdown {
   display: none;
   position: absolute;
   top: 100%;
-  right: -0.5em;
+  left: -1px;
   z-index: 1;
   width: max-content;
-  max-width: min(40em, calc(100vw - 2em));
+  max-width: min(
+    40em,
+    calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset))
+  );
   background-color: var(--readthedocs-flyout-v2-background-color);
   border: 1px solid var(--readthedocs-flyout-v2-divider-color);
   border-top: none;
@@ -268,6 +268,12 @@
 
 .bell-wrap.open .bell-dropdown {
   display: block;
+}
+
+.container.top-right .bell-dropdown,
+.container.bottom-right .bell-dropdown {
+  left: auto;
+  right: -1px;
 }
 
 .container.bottom-left .bell-dropdown,
@@ -375,6 +381,14 @@
   gap: 0.4em;
   min-height: var(--readthedocs-flyout-v2-row-height);
   min-width: 0;
+}
+
+/* Too wide for the screen: scroll sideways rather than spill over the
+ * bell. Search is left out because its results overlay would be clipped. */
+.bar-content:not(.panel-search) {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 
 /* While the width animates between two addons. */

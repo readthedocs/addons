@@ -110,6 +110,7 @@ export class FlyoutV2Element extends LitElement {
     this.autoHide = true;
     this.autoHideDelay = AUTO_HIDE_DELAY;
     this._hideTimer = null;
+    this._prefersLight = window.matchMedia("(prefers-color-scheme: light)");
 
     library.add(faArrowUpRightFromSquare);
     library.add(faBars);
@@ -369,6 +370,16 @@ export class FlyoutV2Element extends LitElement {
     this.theme = e.target.value;
     FlyoutV2Addon.setLocalStorage({ theme: this.theme });
   };
+
+  // "system" follows the reader's colour scheme preference.
+  _effectiveTheme() {
+    if (this.theme !== "system") {
+      return this.theme;
+    }
+    return this._prefersLight.matches ? "light" : "dark";
+  }
+
+  _onColorSchemeChange = () => this.requestUpdate();
 
   _onAutoHideChange = (e) => {
     this.autoHide = e.target.checked;
@@ -745,7 +756,7 @@ export class FlyoutV2Element extends LitElement {
       container: true,
       collapsed: this.collapsed,
       [this.position]: true,
-      [`theme-${this.theme}`]: true,
+      [`theme-${this._effectiveTheme()}`]: true,
     };
 
     return html`
@@ -758,7 +769,9 @@ export class FlyoutV2Element extends LitElement {
         @focusout=${this._scheduleCollapse}
       >
         ${this.renderHamburger()}
-        <div class="bar-content">${this.renderBarContent()}</div>
+        <div class="bar-content panel-${this.activePanel}">
+          ${this.renderBarContent()}
+        </div>
         ${this.renderNotifications()} ${this.renderBranding()}
       </div>
     `;
@@ -768,6 +781,14 @@ export class FlyoutV2Element extends LitElement {
     this._switchPanel(PANEL_MENU);
     this._cancelCollapse();
     this._scheduleCollapse();
+  };
+
+  // The bar has no closed state: hiding it tucks it away to its handle.
+  _onFlyoutHide = () => {
+    this.hamburgerOpen = false;
+    this._closeNotifications();
+    clearTimeout(this._hideTimer);
+    this.collapsed = true;
   };
 
   _onSearchShow = () => {
@@ -794,7 +815,7 @@ export class FlyoutV2Element extends LitElement {
     );
     document.addEventListener(
       EVENT_READTHEDOCS_FLYOUT_HIDE,
-      this._onFlyoutShow,
+      this._onFlyoutHide,
     );
     document.addEventListener(
       EVENT_READTHEDOCS_SEARCH_SHOW,
@@ -805,6 +826,7 @@ export class FlyoutV2Element extends LitElement {
       this._onPanelSet,
     );
     window.addEventListener("click", this._onWindowClick);
+    this._prefersLight.addEventListener("change", this._onColorSchemeChange);
   }
 
   disconnectedCallback() {
@@ -816,7 +838,7 @@ export class FlyoutV2Element extends LitElement {
     );
     document.removeEventListener(
       EVENT_READTHEDOCS_FLYOUT_HIDE,
-      this._onFlyoutShow,
+      this._onFlyoutHide,
     );
     document.removeEventListener(
       EVENT_READTHEDOCS_SEARCH_SHOW,
@@ -827,6 +849,7 @@ export class FlyoutV2Element extends LitElement {
       this._onPanelSet,
     );
     window.removeEventListener("click", this._onWindowClick);
+    this._prefersLight.removeEventListener("change", this._onColorSchemeChange);
     super.disconnectedCallback();
   }
 }

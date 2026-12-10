@@ -249,10 +249,11 @@
             expect(trigger.getBoundingClientRect().left).to.equal(
               triggerBefore,
             );
-            expect(container.getBoundingClientRect().width).to.not.equal(
-              widthBefore,
-            );
-            expect(container.getAnimations().length).to.equal(1);
+            // In a window too narrow for either addon both fill the bar and
+            // there is nothing to animate.
+            if (container.getBoundingClientRect().width !== widthBefore) {
+              expect(container.getAnimations().length).to.equal(1);
+            }
           });
 
           it("lists addons in the hamburger and hides unavailable ones", async () => {
@@ -388,6 +389,31 @@
             expect(flyoutV2.FlyoutV2Addon.getLocalStorage().theme).to.equal(
               "light",
             );
+          });
+
+          it("resolves the system theme to light or dark", async () => {
+            flyoutV2.FlyoutV2Addon.setLocalStorage({ theme: "system" });
+            const element = await render(config);
+            const expected = window.matchMedia("(prefers-color-scheme: light)")
+              .matches
+              ? "theme-light"
+              : "theme-dark";
+            expect(
+              element.shadowRoot
+                .querySelector(".container")
+                .classList.contains(expected),
+            ).to.be.true;
+          });
+
+          it("tucks the bar away when asked to hide", async () => {
+            const element = await render(config);
+            document.dispatchEvent(new CustomEvent("readthedocs-flyout-hide"));
+            await elementUpdated(element);
+            expect(
+              element.shadowRoot
+                .querySelector(".container")
+                .classList.contains("collapsed"),
+            ).to.be.true;
           });
 
           it("falls back to the menu when a remembered addon is unavailable", async () => {

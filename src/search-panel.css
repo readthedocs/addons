@@ -3,7 +3,7 @@
 /* Derived on the host so they follow the bar's theme. */
 :host {
   display: block;
-  min-width: 22em;
+  min-width: min(22em, calc(100vw - 9em));
   --readthedocs-search-panel-color: var(
     --readthedocs-flyout-v2-item-link-color,
     rgb(252, 252, 252)
@@ -139,7 +139,7 @@ form input::placeholder {
   flex-direction: column;
   min-width: 100%;
   width: max-content;
-  max-width: min(36em, calc(100vw - 3em));
+  max-width: min(36em, calc(100vw - 5em));
   max-height: 20em;
   overflow-y: auto;
   padding: 0 0.5em;
