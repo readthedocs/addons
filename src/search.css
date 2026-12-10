@@ -411,9 +411,12 @@ div.hit-block .hit-block-heading-container svg {
   margin-bottom: 0.75em;
 }
 
-:host > div .no-results.search-disabled > p.title {
+:host > div .no-results.search-disabled > h2 {
+  display: block;
   font-size: 1.15em;
   font-weight: 600;
+  margin-top: 0;
+  margin-bottom: 0.5em;
 }
 
 :host > div .no-results.search-disabled a {

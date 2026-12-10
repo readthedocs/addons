@@ -253,7 +253,7 @@ export class SearchElement extends LitElement {
         ${
           onlyCurrent
             ? html`
-                <p class="title">Search is disabled for this project</p>
+                <h2>Search is disabled for this project</h2>
                 <p>
                   Search indexing is turned off, so there are no results to
                   show.
@@ -270,7 +270,7 @@ export class SearchElement extends LitElement {
                 </div>
               `
             : html`
-                <p class="title">Search is disabled for some projects</p>
+                <h2>Search is disabled for some projects</h2>
                 <p>
                   Search indexing is turned off for
                   ${disabled.map(

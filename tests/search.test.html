@@ -145,7 +145,7 @@
             const block = element.shadowRoot.querySelector(
               "div.results > div.no-results",
             );
-            expect(block.querySelector("p.title").textContent).to.equal(
+            expect(block.querySelector("h2").textContent).to.equal(
               "Search is disabled for this project",
             );
             expect(block.querySelector("a").getAttribute("href")).to.equal(
@@ -184,7 +184,7 @@
             const block = element.shadowRoot.querySelector(
               "div.results > div.no-results",
             );
-            expect(block.querySelector("p.title").textContent).to.equal(
+            expect(block.querySelector("h2").textContent).to.equal(
               "Search is disabled for some projects",
             );
             expect(block.querySelector("strong").textContent).to.equal(
