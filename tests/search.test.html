@@ -122,9 +122,7 @@
               '{"count":0,"next":null,"previous":null,"projects":[{"slug":"project","versions":[{"slug":"version"}],"search_indexing_enabled":false}],"query":"no results","results":[]}',
             ]);
 
-            config.addons.search.urls = {
-              settings: "https://readthedocs.org/dashboard/project/edit/",
-            };
+            config.domains = { dashboard: "readthedocs.org" };
             const addon = new search.SearchAddon(config);
             const element = document.querySelector("readthedocs-search");
 
@@ -151,7 +149,7 @@
               "Search is disabled for this project",
             );
             expect(block.querySelector("a").getAttribute("href")).to.equal(
-              "https://readthedocs.org/dashboard/project/edit/",
+              `${window.location.protocol}//readthedocs.org/dashboard/project/edit/`,
             );
           });
 
@@ -163,6 +161,7 @@
               '{"count":0,"next":null,"previous":null,"projects":[{"slug":"project","versions":[{"slug":"version"}],"search_indexing_enabled":true},{"slug":"subproject","versions":[{"slug":"latest"}],"search_indexing_enabled":false}],"query":"no results","results":[]}',
             ]);
 
+            config.domains = { dashboard: "readthedocs.org" };
             const addon = new search.SearchAddon(config);
             const element = document.querySelector("readthedocs-search");
 
@@ -190,6 +189,11 @@
             );
             expect(block.querySelector("strong").textContent).to.equal(
               "subproject",
+            );
+            expect(
+              block.querySelector("div.footer a").getAttribute("href"),
+            ).to.equal(
+              `${window.location.protocol}//readthedocs.org/dashboard/subproject/edit/`,
             );
           });
 
