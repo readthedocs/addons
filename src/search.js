@@ -222,6 +222,33 @@ export class SearchElement extends LitElement {
     `;
   }
 
+  renderSearchIndexingDisabled() {
+    const magnifier = icon(faMagnifyingGlass, {
+      title: "Search disabled",
+    });
+    const settingsUrl = this.config.addons.search.urls?.settings;
+    this.results = html`
+      <div class="no-results">
+        ${magnifier.node[0]}
+        <p class="title">Search is disabled for this project</p>
+        <p>Search indexing is turned off, so there are no results to show.</p>
+        <div class="footer">
+          <p>
+            If you maintain this project, turn it back on with the "Enable
+            search indexing" option in
+            ${
+              settingsUrl
+                ? html`<a target="_blank" href="${settingsUrl}"
+                    >the project settings</a
+                  >`
+                : "the project settings"
+            }.
+          </p>
+        </div>
+      </div>
+    `;
+  }
+
   renderFilters() {
     if (!this.config.addons.search.filters.length) {
       return nothing;
@@ -611,6 +638,8 @@ export class SearchElement extends LitElement {
         .then((data) => {
           if (data.results.length > 0) {
             this.renderResults(data);
+          } else if (this.config.addons.search.indexing_enabled === false) {
+            this.renderSearchIndexingDisabled();
           } else {
             this.renderNoResultsFound();
           }
