@@ -119,10 +119,9 @@
             server.respondWith("GET", matchMockedUrl, [
               200,
               {},
-              '{"count":0,"next":null,"previous":null,"projects":[{"slug":"project","versions":[{"slug":"version"}]}],"query":"no results","results":[]}',
+              '{"count":0,"next":null,"previous":null,"projects":[{"slug":"project","versions":[{"slug":"version"}],"search_indexing_enabled":false}],"query":"no results","results":[]}',
             ]);
 
-            config.addons.search.indexing_enabled = false;
             config.addons.search.urls = {
               settings: "https://readthedocs.org/dashboard/project/edit/",
             };
@@ -153,6 +152,44 @@
             );
             expect(block.querySelector("a").getAttribute("href")).to.equal(
               "https://readthedocs.org/dashboard/project/edit/",
+            );
+          });
+
+          it("show search indexing disabled for other projects", async () => {
+            const matchMockedUrl = new RegExp(`.+`, "g");
+            server.respondWith("GET", matchMockedUrl, [
+              200,
+              {},
+              '{"count":0,"next":null,"previous":null,"projects":[{"slug":"project","versions":[{"slug":"version"}],"search_indexing_enabled":true},{"slug":"subproject","versions":[{"slug":"latest"}],"search_indexing_enabled":false}],"query":"no results","results":[]}',
+            ]);
+
+            const addon = new search.SearchAddon(config);
+            const element = document.querySelector("readthedocs-search");
+
+            const searchEvent = new CustomEvent(EVENT_READTHEDOCS_SEARCH_SHOW);
+            document.dispatchEvent(searchEvent);
+
+            const inputForm = element.shadowRoot.querySelector("input");
+            inputForm.value = "no results";
+            element.queryInput();
+
+            await elementUpdated(element);
+
+            await waitUntil(
+              () =>
+                element.shadowRoot.querySelector(
+                  "div.results > div.no-results",
+                ),
+              "No-results block was not rendered",
+            );
+            const block = element.shadowRoot.querySelector(
+              "div.results > div.no-results",
+            );
+            expect(block.querySelector("p.title").textContent).to.equal(
+              "Search is disabled for some projects",
+            );
+            expect(block.querySelector("strong").textContent).to.equal(
+              "subproject",
             );
           });
 

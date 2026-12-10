@@ -222,22 +222,47 @@ export class SearchElement extends LitElement {
     `;
   }
 
-  renderSearchIndexingDisabled() {
+  renderSearchIndexingDisabled(projects) {
     const magnifier = icon(faMagnifyingGlass, {
       title: "Search disabled",
     });
+    const disabled = projects
+      .filter((p) => p.search_indexing_enabled === false)
+      .map((p) => p.slug);
+    // Only the current project's settings URL is known,
+    // so link to it only when it's the one with search indexing disabled.
+    const onlyCurrent =
+      disabled.length === 1 &&
+      disabled[0] === this.config.projects.current.slug;
     const settingsUrl = this.config.addons.search.urls?.settings;
+
     this.results = html`
       <div class="no-results">
         ${magnifier.node[0]}
-        <p class="title">Search is disabled for this project</p>
-        <p>Search indexing is turned off, so there are no results to show.</p>
+        ${
+          onlyCurrent
+            ? html`
+                <p class="title">Search is disabled for this project</p>
+                <p>
+                  Search indexing is turned off, so there are no results to
+                  show.
+                </p>
+              `
+            : html`
+                <p class="title">Search is disabled for some projects</p>
+                <p>
+                  Search indexing is turned off for
+                  <strong>${disabled.join(", ")}</strong>, so there are no
+                  results to show.
+                </p>
+              `
+        }
         <div class="footer">
           <p>
-            If you maintain this project, turn it back on with the "Enable
-            search indexing" option in
+            If you maintain ${onlyCurrent ? "this project" : "these projects"},
+            turn it back on with the "Enable search indexing" option in
             ${
-              settingsUrl
+              onlyCurrent && settingsUrl
                 ? html`<a target="_blank" href="${settingsUrl}"
                     >the project settings</a
                   >`
@@ -638,8 +663,12 @@ export class SearchElement extends LitElement {
         .then((data) => {
           if (data.results.length > 0) {
             this.renderResults(data);
-          } else if (this.config.addons.search.indexing_enabled === false) {
-            this.renderSearchIndexingDisabled();
+          } else if (
+            (data.projects || []).some(
+              (p) => p.search_indexing_enabled === false,
+            )
+          ) {
+            this.renderSearchIndexingDisabled(data.projects);
           } else {
             this.renderNoResultsFound();
           }
