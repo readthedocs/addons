@@ -302,10 +302,11 @@
               flyoutV2.FlyoutV2Addon.getLocalStorage().activePanel,
             ).to.equal(flyoutV2.PANEL_SEARCH);
 
-            // Picking an addon closes the list even while it is hovered or
-            // focused.
+            // Picking an addon closes the list even though the picked item
+            // had focus. The pointer is not on it here, so the next hover
+            // may open it again straight away.
             expect(element.shadowRoot.querySelector(".hamburger.dismissed")).to
-              .exist;
+              .not.exist;
             expect(
               getComputedStyle(
                 element.shadowRoot.querySelector(".hamburger-dropdown"),

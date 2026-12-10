@@ -223,11 +223,13 @@ export class FlyoutV2Element extends LitElement {
     this._closeNotifications();
   }
 
-  // The list also opens on hover and focus, so after a pick drop focus and
-  // keep it closed until the pointer leaves.
+  // The list also opens on hover and focus, so after a pick drop focus and,
+  // if the pointer is on it, keep it closed until the pointer leaves.
   _dismissHamburger() {
     this.hamburgerOpen = false;
-    this.hamburgerDismissed = true;
+    this.hamburgerDismissed = Boolean(
+      this.renderRoot?.querySelector(".hamburger")?.matches(":hover"),
+    );
     this.shadowRoot?.activeElement?.blur();
   }
 
