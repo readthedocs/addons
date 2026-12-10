@@ -8,6 +8,7 @@ import {
   faCircleNotch,
   faBinoculars,
   faBarsStaggered,
+  faCircleInfo,
 } from "@fortawesome/free-solid-svg-icons";
 import READTHEDOCS_LOGO from "./images/logo-wordmark-dark.svg";
 
@@ -236,7 +237,7 @@ export class SearchElement extends LitElement {
   }
 
   renderSearchIndexingDisabled(projects) {
-    const magnifier = icon(faMagnifyingGlass, {
+    const infoIcon = icon(faCircleInfo, {
       title: "Search disabled",
     });
     const disabled = projects
@@ -247,8 +248,8 @@ export class SearchElement extends LitElement {
       disabled[0] === this.config.projects.current.slug;
 
     this.results = html`
-      <div class="no-results">
-        ${magnifier.node[0]}
+      <div class="no-results search-disabled">
+        ${infoIcon.node[0]}
         ${
           onlyCurrent
             ? html`
@@ -272,20 +273,18 @@ export class SearchElement extends LitElement {
                 <p class="title">Search is disabled for some projects</p>
                 <p>
                   Search indexing is turned off for
-                  <strong>${disabled.join(", ")}</strong>, so there are no
-                  results to show.
+                  ${disabled.map(
+                    (slug, index) =>
+                      html`${index > 0 ? ", " : ""}<strong
+                          >${this.renderProjectSettingsLink(slug, slug)}</strong
+                        >`,
+                  )},
+                  so there are no results to show.
                 </p>
                 <div class="footer">
                   <p>
                     If you maintain these projects, turn it back on with the
-                    "Enable search indexing" option in each project's settings:
-                    ${disabled.map(
-                      (slug, index) =>
-                        html`${index > 0 ? ", " : ""}${this.renderProjectSettingsLink(
-                          slug,
-                          slug,
-                        )}`,
-                    )}.
+                    "Enable search indexing" option in each project's settings.
                   </p>
                 </div>
               `
