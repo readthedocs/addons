@@ -50,6 +50,7 @@
   --readthedocs-flyout-v2-divider-color: rgb(224, 224, 224);
   /* The bar's own white would vanish against a white page. */
   --readthedocs-flyout-v2-handle-color: rgb(190, 190, 190);
+  color-scheme: light;
 }
 
 /* The logo mark is white; flip it on light backgrounds. */
@@ -73,6 +74,9 @@
   line-height: var(--readthedocs-flyout-v2-line-height);
   color: var(--readthedocs-flyout-v2-color);
   background-color: var(--readthedocs-flyout-v2-background-color);
+  /* Native scrollbars, selects and their dropdowns follow the bar's
+   * theme instead of the page's. Inherited into every panel. */
+  color-scheme: dark;
   border-radius: 0 0 0.5em 0.5em;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   border: 1px solid var(--readthedocs-flyout-v2-divider-color);

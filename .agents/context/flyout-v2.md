@@ -101,6 +101,10 @@ replaced.
   × back to classic. Project links were moved out of it on request.
 - **Themes are required.** Dark is not always wanted, so there is a dark /
   light / system choice.
+- **Scrollbars follow the bar's theme** (review feedback: the search results
+  showed the page's light scrollbar on the dark card). `.container` sets
+  `color-scheme` per theme, which every panel inherits, and the results
+  card uses a thin muted `scrollbar-color` with no track.
 
 ### Notifications
 

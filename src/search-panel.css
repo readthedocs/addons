@@ -184,6 +184,8 @@ form input::placeholder {
   max-width: min(36em, calc(100vw - 5em));
   max-height: 20em;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--readthedocs-search-panel-muted-color) transparent;
   padding: 0 0.5em;
   border: 1px solid var(--readthedocs-search-panel-divider-color);
   border-radius: 0.5em;
