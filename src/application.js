@@ -8,7 +8,6 @@ import {
   setupLogging,
   setupHistoryEvents,
   getMetadataValue,
-  persistFlyoutV2OptIn,
 } from "./utils";
 import { getReadTheDocsConfig } from "./readthedocs-config";
 import {
@@ -21,22 +20,46 @@ import * as analytics from "./analytics";
 import * as search from "./search";
 import * as docdiff from "./docdiff";
 import * as flyout from "./flyout";
-import * as flyoutV2 from "./flyout-v2";
 import * as ethicalads from "./ethicalads";
 import * as hotkeys from "./hotkeys";
 import * as linkpreviews from "./linkpreviews";
 import * as filetreediff from "./filetreediff";
 import * as customscript from "./customscript";
-import * as application from "./application";
 import { default as objectPath } from "object-path";
 
 import { defaultStyleSheet } from "./defaults.js";
 
+/**
+ * The addons the production bundle runs, in initialization order.
+ */
+export const DEFAULT_ADDONS = [
+  flyout.FlyoutAddon,
+  notification.NotificationAddon,
+  analytics.AnalyticsAddon,
+  ethicalads.EthicalAdsAddon,
+  search.SearchAddon,
+
+  // HotKeys & FileTreeDiff have to be initialized before DocDiff because when
+  // `?readthedocs-diff=true` DocDiff triggers an event that HotKeys has to
+  // listen to to update its internal state.
+  // https://github.com/readthedocs/addons/blob/47645b013724cdf244716b549a5baa28409fafcb/src/docdiff.js#L105-L111
+  hotkeys.HotKeysAddon,
+  filetreediff.FileTreeDiffAddon,
+  docdiff.DocDiffAddon,
+
+  linkpreviews.LinkPreviewsAddon,
+  customscript.CustomScriptAddon,
+];
+
 export class AddonsApplication {
-  constructor() {
+  /**
+   * @param {Array} addons - Addon classes to run, in initialization order.
+   * @param {Array<CSSStyleSheet>} styleSheets - Stylesheets adopted by the
+   *   document, holding the addons' `:root` variables.
+   */
+  constructor(addons = DEFAULT_ADDONS, styleSheets = [defaultStyleSheet]) {
     setupLogging();
     setupHistoryEvents();
-    persistFlyoutV2OptIn();
 
     this.addonsInstances = [];
     this.config = null;
@@ -46,25 +69,8 @@ export class AddonsApplication {
       this.config,
     );
 
-    this.addons = [
-      flyout.FlyoutAddon,
-      flyoutV2.FlyoutV2Addon,
-      notification.NotificationAddon,
-      analytics.AnalyticsAddon,
-      ethicalads.EthicalAdsAddon,
-      search.SearchAddon,
-
-      // HotKeys & FileTreeDiff have to be initialized before DocDiff because when
-      // `?readthedocs-diff=true` DocDiff triggers an event that HotKeys has to
-      // listen to to update its internal state.
-      // https://github.com/readthedocs/addons/blob/47645b013724cdf244716b549a5baa28409fafcb/src/docdiff.js#L105-L111
-      hotkeys.HotKeysAddon,
-      filetreediff.FileTreeDiffAddon,
-      docdiff.DocDiffAddon,
-
-      linkpreviews.LinkPreviewsAddon,
-      customscript.CustomScriptAddon,
-    ];
+    this.addons = addons;
+    this.styleSheets = styleSheets;
 
     this.httpStatus = getMetadataValue("readthedocs-http-status");
 
@@ -129,7 +135,7 @@ export class AddonsApplication {
     const elementHtml = document.querySelector("html");
     if (elementHtml) {
       // Inject styles at the parent DOM to set variables at :root
-      document.adoptedStyleSheets = [defaultStyleSheet];
+      document.adoptedStyleSheets = this.styleSheets;
 
       // If we detect a documentation tool, set attributes on :root to allow
       // for CSS selectors to utilize these values.
@@ -149,26 +155,28 @@ export class AddonsApplication {
   }
 }
 
-export const addonsApplication = new AddonsApplication();
-
 /**
- * Subscribe to `EVENT_READTHEDOCS_ADDONS_INTERNAL_DATA_READY` to reload all the
- * addons with fresh Addons API data once it's ready.
+ * Start the addons and keep them fed with Addons API data.
  *
+ * Each bundle calls this once from its entry point (`init.js`,
+ * `init-v2.js`) with the addons it ships.
  */
-document.addEventListener(
-  EVENT_READTHEDOCS_ADDONS_INTERNAL_DATA_READY,
-  (event) => {
-    addonsApplication.reload(event.detail.data(true));
-  },
-);
+export function startAddonsApplication(addons, styleSheets) {
+  const addonsApplication = new AddonsApplication(addons, styleSheets);
 
-/**
- * Subscribe to `EVENT_READTHEDOCS_URL_CHANGED` to trigger a new request to
- * Addons API to fetch fresh data.
- *
- */
-window.addEventListener(EVENT_READTHEDOCS_URL_CHANGED, (event) => {
-  console.debug("URL Change detected. Triggering a new API call", event);
-  getReadTheDocsConfig(addonsApplication.sendUrlParam());
-});
+  // Reload all the addons with fresh Addons API data once it's ready.
+  document.addEventListener(
+    EVENT_READTHEDOCS_ADDONS_INTERNAL_DATA_READY,
+    (event) => {
+      addonsApplication.reload(event.detail.data(true));
+    },
+  );
+
+  // Trigger a new request to Addons API to fetch fresh data on URL changes.
+  window.addEventListener(EVENT_READTHEDOCS_URL_CHANGED, (event) => {
+    console.debug("URL Change detected. Triggering a new API call", event);
+    getReadTheDocsConfig(addonsApplication.sendUrlParam());
+  });
+
+  return addonsApplication;
+}

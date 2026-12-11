@@ -13,14 +13,12 @@
 
       let config;
 
-      // The bar's sizes and offsets are :root variables that the application
-      // adopts at startup; do the same so layout matches production.
-      document.adoptedStyleSheets = [defaultStyleSheet];
-
-      // Flyout v2 only activates with this query param.
-      const url = new URL(window.location.href);
-      url.searchParams.set("readthedocs-flyout-v2", "true");
-      window.history.replaceState({}, "", url);
+      // The bar's sizes and offsets are :root variables that the v2 bundle
+      // adopts at startup (`init-v2.js`); do the same so layout matches.
+      document.adoptedStyleSheets = [
+        defaultStyleSheet,
+        flyoutV2.flyoutV2DefaultStyleSheet,
+      ];
 
       const render = async (cfg) => {
         new flyoutV2.FlyoutV2Addon(cfg);

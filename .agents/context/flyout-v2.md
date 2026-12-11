@@ -12,10 +12,13 @@ that had already been tried and rejected.
 ## What it is, in one paragraph
 
 A single bar (`readthedocs-flyout-v2`) that hosts the other addons' UIs
-inline. It ships in the same bundle as the current addons and only activates
-with `?readthedocs-flyout-v2=true`. When active, the classic flyout, search
-modal, notification toast and file tree diff bar step aside through a
-one-line `isFlyoutV2Enabled()` guard in each addon's `isEnabled`.
+inline. It ships as its own bundle, `readthedocs-addons-v2.js`, built next to
+the production `readthedocs-addons.js`. The production bundle checks for
+`?readthedocs-flyout-v2=true` or the `readthedocs-flyout-v2` cookie before it
+does anything else; when either is set it loads the v2 bundle from the same
+place and stops, otherwise it runs the classic addons exactly as before. The
+v2 bundle leaves out the classic flyout, search modal, notification toast and
+file tree diff bar, whose UIs the bar hosts (`src/init-v2.js`).
 
 ## Decisions
 
@@ -27,8 +30,15 @@ replaced.
 - **Full redesign, not an add-on to the classic flyout.** An early version
   only extended the existing flyout and was sent back.
 - **Ship as "v2" next to v1 behind a GET parameter**, so it can be tested on
-  real docs without a deploy switch. The opt-in is remembered in
-  `localStorage` so following links keeps v2.
+  real docs without a deploy switch.
+- **Production must not be affected by the preview** (review feedback). The
+  v2 code lives in a separate file that only opted-in readers download; the
+  production bundle only gained the opt-in check (`src/addons-v2-loader.js`,
+  about 1.7 KB gzipped with the panels' small hooks in shared files). The
+  opt-in is a cookie rather than `localStorage` so a server could read it
+  later. An HTTP request header cannot be read from the page's JavaScript;
+  supporting one would need the server (or the Cloudflare Worker) to set the
+  cookie or serve the v2 file.
 - **There must be a way back to the classic flyout from the bar.** It lives
   only in Settings, as a × whose tooltip says what it does. A text link
   ("Classic flyout") was rejected as weird.
@@ -169,28 +179,34 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - Theme-hardcoded `<readthedocs-notification>` elements get no config under
   v2, because the toast addon steps aside.
 - All strings are English.
-- v2 adds roughly 15 KB gzipped to the shared bundle for everyone.
+- The v2 file must be deployed next to `readthedocs-addons.js` wherever
+  production serves it. Until it is, opted-in readers fall back to the
+  classic addons (the hand-off's `onError`).
 
 ## Map of the code
 
-| File                                                                                               | What to know                                                                                       |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `src/flyout-v2.js`, `.css`                                                                         | The bar. `PANEL_*` constants are the views. `_switchPanel` is the one place a view changes.        |
-| `src/search-panel.js`, `.css`                                                                      | The always-visible search box. Its results card is positioned against the bar, not the panel.      |
-| `src/filetreediff-panel.js`, `.css`                                                                | Subclass of `FileTreeDiffElement`; adds the base-version select and the file filter through hooks. |
-| `src/notification-panel.js`, `.css`                                                                | Subclass of `NotificationElement`; the bar decides when it shows.                                  |
-| `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                     | Small hooks added for the panels. Classic behaviour is unchanged.                                  |
-| `src/utils.js`                                                                                     | `isFlyoutV2Enabled()`, `persistFlyoutV2OptIn()`.                                                   |
-| `public/flyout-v2.html`                                                                            | Demo page for `npm run dev`.                                                                       |
-| `tests/flyout-v2*.test.html`, `tests/search-panel.test.html`, `tests/filetreediff-panel.test.html` | The v2 tests.                                                                                      |
+| File                                                                                                                                  | What to know                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/flyout-v2.js`, `.css`                                                                                                            | The bar. `PANEL_*` constants are the views. `_switchPanel` is the one place a view changes.        |
+| `src/search-panel.js`, `.css`                                                                                                         | The always-visible search box. Its results card is positioned against the bar, not the panel.      |
+| `src/filetreediff-panel.js`, `.css`                                                                                                   | Subclass of `FileTreeDiffElement`; adds the base-version select and the file filter through hooks. |
+| `src/notification-panel.js`, `.css`                                                                                                   | Subclass of `NotificationElement`; the bar decides when it shows.                                  |
+| `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                        | Small hooks added for the panels. Classic behaviour is unchanged.                                  |
+| `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                            | The opt-in check and hand-off, and the two bundles' entry points.                                  |
+| `public/flyout-v2.html`                                                                                                               | Demo page for `npm run dev`.                                                                       |
+| `tests/flyout-v2.test.html`, `tests/addons-v2-loader.test.html`, `tests/search-panel.test.html`, `tests/filetreediff-panel.test.html` | The v2 tests.                                                                                      |
 
 ## Traps that cost time
 
-- **CSS variables only exist if `src/defaults.js` adopts them.** The bar's
-  `@layer defaults { :root { ... } }` block is copied to the document at
-  startup. Tests must do the same
-  (`document.adoptedStyleSheets = [defaultStyleSheet]`) or offsets resolve
-  to nothing and layout assertions lie.
+- **CSS variables only exist if the document adopts them.** The bar's
+  `@layer defaults { :root { ... } }` block is `flyoutV2DefaultStyleSheet`,
+  adopted by `init-v2.js` next to `defaultStyleSheet`. Tests must do the same
+  or offsets resolve to nothing and layout assertions lie.
+- **Nothing may run in the production bundle before the opt-in check.** Each
+  addon module registers its custom elements when it is evaluated, and the
+  v2 bundle registers the same names, so `init.js` `require()`s the
+  application only after deciding not to hand off. Keep
+  `addons-v2-loader.js` free of imports.
 - **Panel colours are declared on `:host`, not `:root`**, so a theme class on
   the bar flows into them. Moving them back to `:root` breaks theming.
 - **Do not name a custom attribute `align`.** Browsers still map it to
@@ -203,9 +219,8 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - **Child custom elements render after the parent's `updated()`.** Measure
   after awaiting their `updateComplete`, or animations start from an empty
   bar.
-- **Test files run concurrently on one origin and share `localStorage`.**
-  Only remove your own keys. The opt-in test swaps in an in-memory store
-  because the real key would switch v1 off in other files.
+- **Test files run concurrently on one origin and share `localStorage` and
+  cookies.** Only remove your own keys.
 - **The same bar element is reused across tests in a file**, and Lit does not
   re-render for a mutated config object. Reset element state in
   `beforeEach` and pass a new object when a second render must differ.
@@ -241,12 +256,12 @@ Eric because checks only looked at settled, cropped stills:
 
 ## Demoing on live docs
 
-The branch's built bundle is served by jsDelivr, so the PR can run on any
-Read the Docs site without a deploy. Paste this into the DevTools console,
-replacing `<commit>` with the branch's latest short hash:
+Once both files are deployed, `?readthedocs-flyout-v2=true` on any page is
+enough. Before that, the branch's v2 bundle is served by jsDelivr. Paste this
+into the DevTools console, replacing `<commit>` with the branch's latest
+commit hash:
 
 ```js
-localStorage.setItem("readthedocs-flyout-v2", "true");
 document
   .querySelectorAll(
     "readthedocs-flyout,readthedocs-search,readthedocs-notification,readthedocs-filetreediff",
@@ -258,7 +273,7 @@ customElements.define = (name, cls, opts) => {
 };
 const s = document.createElement("script");
 s.src =
-  "https://cdn.jsdelivr.net/gh/readthedocs/addons@<commit>/dist/readthedocs-addons.js";
+  "https://cdn.jsdelivr.net/gh/readthedocs/addons@<commit>/dist/readthedocs-addons-v2.js";
 document.head.appendChild(s);
 ```
 
@@ -266,4 +281,5 @@ It lasts for one page load. Because the stock addons have already run, the
 theme's `versions.js` logs one harmless error, and the visual diff uses the
 stock code, so changing the diff base has no effect this way. For a clean
 run, use DevTools local overrides (or a redirect extension) to replace
-`/_/static/javascript/readthedocs-addons.js` with the jsDelivr URL.
+`/_/static/javascript/readthedocs-addons.js` with the jsDelivr URL of
+`readthedocs-addons-v2.js`.

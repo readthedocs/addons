@@ -16,14 +16,14 @@ import { classMap } from "lit/directives/class-map.js";
 import { default as objectPath } from "object-path";
 
 import styleSheet from "./flyout-v2.css";
+import { collectDefaults } from "./defaults";
 import {
   AddonBase,
   addUtmParameters,
   docTool,
-  FLYOUT_V2_QUERY_PARAM,
   getLinkWithFilename,
-  isFlyoutV2Enabled,
 } from "./utils";
+import { ADDONS_V2_PARAM } from "./addons-v2-loader";
 import {
   EVENT_READTHEDOCS_FLYOUT_HIDE,
   EVENT_READTHEDOCS_FLYOUT_PANEL_SET,
@@ -34,6 +34,10 @@ import {
 import "./search-panel.js";
 import "./filetreediff-panel.js";
 import "./notification-panel.js";
+
+// The bar's `:root` variables (sizes, offsets, colours), for the document to
+// adopt next to the classic addons' defaults.
+export const flyoutV2DefaultStyleSheet = collectDefaults([styleSheet]);
 
 // The main view: search plus the build's details (language, version,
 // downloads, project links).
@@ -721,7 +725,7 @@ export class FlyoutV2Element extends LitElement {
   renderSettings() {
     // Reloading with the param set to false clears the remembered opt-in.
     const classicUrl = new URL(window.location.href);
-    classicUrl.searchParams.set(FLYOUT_V2_QUERY_PARAM, "false");
+    classicUrl.searchParams.set(ADDONS_V2_PARAM, "false");
 
     return html`
       <select
@@ -960,10 +964,6 @@ export class FlyoutV2Addon extends AddonBase {
   static addonName = "FlyoutV2";
   static addonLocalStorageKey = "readthedocs-flyout-v2-storage-key";
   static elementClass = FlyoutV2Element;
-
-  static isEnabled(config, httpStatus) {
-    return isFlyoutV2Enabled() && super.isEnabled(config, httpStatus);
-  }
 
   static requiresUrlParam() {
     // Same reason as the original flyout: version/language links need the

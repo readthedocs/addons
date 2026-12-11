@@ -10,12 +10,7 @@ import { html, nothing, render, LitElement } from "lit";
 import { default as objectPath } from "object-path";
 
 import styleSheet from "./notification.css";
-import {
-  AddonBase,
-  addUtmParameters,
-  getLinkWithFilename,
-  isFlyoutV2Enabled,
-} from "./utils";
+import { AddonBase, addUtmParameters, getLinkWithFilename } from "./utils";
 
 export class NotificationElement extends LitElement {
   /** @static @property {string} - registered HTML element tag name */
@@ -449,11 +444,6 @@ export class NotificationAddon extends AddonBase {
   static addonEnabledPath = "addons.notifications.enabled";
   static addonName = "Notification";
   static elementClass = NotificationElement;
-
-  static isEnabled(config, httpStatus) {
-    // Flyout v2 stacks notifications under its bar instead of this toast.
-    return !isFlyoutV2Enabled() && super.isEnabled(config, httpStatus);
-  }
 }
 
 customElements.define(NotificationElement.elementName, NotificationElement);
