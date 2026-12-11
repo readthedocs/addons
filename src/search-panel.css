@@ -142,14 +142,14 @@ form input::placeholder {
     --readthedocs-flyout-v2-background-color,
     rgb(39, 39, 37)
   );
-  font-size: 0.85em;
   color: var(--readthedocs-search-panel-muted-color);
 }
 
+/* Same as the bar's own checkboxes (.bar-field, e.g. Auto-hide). */
 .filters label {
   display: flex;
   align-items: center;
-  gap: 0.3em;
+  gap: 0.4em;
   cursor: pointer;
   white-space: nowrap;
 }

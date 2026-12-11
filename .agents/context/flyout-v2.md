@@ -105,6 +105,8 @@ replaced.
   showed the page's light scrollbar on the dark card). `.container` sets
   `color-scheme` per theme, which every panel inherits, and the results
   card uses a thin muted `scrollbar-color` with no track.
+- **Checkboxes share one look** (review feedback): the search filters use
+  the same size, colour and spacing as the bar's Auto-hide (`.bar-field`).
 
 ### Notifications
 
