@@ -44,7 +44,8 @@
 }
 
 /* The logo mark is white; flip it on light backgrounds. */
-.container.theme-light .bar-branding img {
+.container.theme-light .bar-branding img,
+.container.theme-light .pill img {
   filter: invert(1);
 }
 
@@ -134,27 +135,11 @@
     left: var(--readthedocs-flyout-v2-edge-offset);
     max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
   }
-
-  /* The main view cannot scroll (its results card would be clipped), so
-   * its pieces shrink instead: short selectors, and the search box takes
-   * what is left. */
-  .panel-menu {
-    flex: 1 1 auto;
-  }
-
-  .panel-menu .bar-select {
-    max-width: 4.6em;
-  }
-
-  .panel-menu readthedocs-search-panel {
-    flex: 1 1 0;
-    min-width: 4em;
-  }
 }
 
-/* ---- Minimised ----
- * The bar shrinks to a pill showing the current version; clicking it
- * brings the bar back. */
+/* ---- Folded ----
+ * The bar shrinks to a tab with the logo and the current version. Hovering,
+ * focusing or clicking it brings the bar back. */
 
 .pill {
   display: none;
@@ -174,10 +159,10 @@
   color: var(--readthedocs-flyout-v2-item-link-color);
 }
 
-.pill svg {
-  height: 1em;
-  width: 1em;
-  color: var(--readthedocs-flyout-v2-muted-color);
+.pill img {
+  height: 1.15em;
+  width: auto;
+  opacity: 0.75;
 }
 
 .pill-dot {
@@ -422,9 +407,9 @@
 }
 
 /* Too wide for the screen: scroll sideways rather than spill over the
- * bell. The main view is left out because the search results card would
- * be clipped. */
-.bar-content:not(.panel-menu) {
+ * bell. The search card is positioned against the bar itself, so it is
+ * not clipped by this. */
+.bar-content {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -494,18 +479,16 @@
 .bar-links {
   display: flex;
   align-items: center;
-  gap: 0.25em;
+  gap: 0.1em;
+  padding-left: 0.4em;
+  border-left: 1px solid var(--readthedocs-flyout-v2-divider-color);
 }
 
 .bar-links a {
   display: flex;
-  align-items: center;
-  gap: 0.4em;
-  padding: 0.4em 0.5em;
+  padding: 0.5em;
   border-radius: 0.25em;
   color: var(--readthedocs-flyout-v2-muted-color);
-  text-decoration: none;
-  white-space: nowrap;
 }
 
 .bar-links a:hover {

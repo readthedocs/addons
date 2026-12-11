@@ -36,11 +36,10 @@ import "./search-panel.js";
 import "./filetreediff-panel.js";
 import "./notification-panel.js";
 
-// The main view: language, version and the search box.
+// The main view: search plus the build's details (language, version,
+// downloads, project links).
 export const PANEL_MENU = "menu";
 export const PANEL_FILEDIFF = "filetreediff";
-// Downloads and links to the project on Read the Docs.
-export const PANEL_PROJECT = "project";
 export const PANEL_SETTINGS = "settings";
 
 const POSITIONS = [
@@ -75,10 +74,10 @@ function toAppUrl(url) {
 /**
  * Flyout v2: a single bar that hosts the active addon's UI inline.
  *
- * The main view puts what readers reach for most on screen: the language
- * and version selectors and the search box. The hamburger switches to the
- * other addons, each a compact, bar-sized version of itself. The bar can be
- * minimised to a small pill that brings it back.
+ * The main view puts search next to the build's details: language,
+ * version, downloads and project links. The hamburger switches to the
+ * other addons, each a compact, bar-sized version of itself. Left alone,
+ * the bar folds into a small tab that brings it back.
  */
 export class FlyoutV2Element extends LitElement {
   static elementName = "readthedocs-flyout-v2";
@@ -109,7 +108,7 @@ export class FlyoutV2Element extends LitElement {
     this.hasNotification = false;
     this.notificationsOpen = false;
     this.collapsed = false;
-    this.autoHide = false;
+    this.autoHide = true;
     this.autoHideDelay = AUTO_HIDE_DELAY;
     this._hideTimer = null;
     this._prefersLight = window.matchMedia("(prefers-color-scheme: light)");
@@ -140,7 +139,6 @@ export class FlyoutV2Element extends LitElement {
 
     this._onMenuClick = (e) => this._switchPanel(PANEL_MENU, e);
     this._onFileDiffClick = (e) => this._switchPanel(PANEL_FILEDIFF, e);
-    this._onProjectClick = (e) => this._switchPanel(PANEL_PROJECT, e);
     this._onSettingsClick = (e) => this._switchPanel(PANEL_SETTINGS, e);
   }
 
@@ -187,9 +185,7 @@ export class FlyoutV2Element extends LitElement {
       ? stored.position
       : dashboardPosition || DEFAULT_POSITION;
     this.theme = THEMES.includes(stored.theme) ? stored.theme : DEFAULT_THEME;
-    // Off unless the reader asks for it: the bar stays where it is and is
-    // minimised on purpose.
-    this.autoHide = stored.autoHide === true;
+    this.autoHide = stored.autoHide !== false;
 
     this.activePanel = this._initialPanel(stored.activePanel);
 
@@ -210,7 +206,6 @@ export class FlyoutV2Element extends LitElement {
   _isPanelAvailable(panel) {
     switch (panel) {
       case PANEL_MENU:
-      case PANEL_PROJECT:
       case PANEL_SETTINGS:
         return true;
       case PANEL_FILEDIFF:
@@ -242,9 +237,9 @@ export class FlyoutV2Element extends LitElement {
   }
 
   // ---- Minimising ----
-  // Minimised, the bar is a small pill that brings it back when clicked.
-  // The reader minimises it with the button at its end; with auto-hide on
-  // it also minimises itself when left alone.
+  // Left alone the bar folds into a small tab showing the version; hovering,
+  // focusing or clicking the tab unfolds it. The reader can also fold it
+  // with the button at its end, and turn the automatic folding off.
 
   _isBusy() {
     // Keep the bar while it is hovered, holds focus (typing in search,
@@ -275,10 +270,6 @@ export class FlyoutV2Element extends LitElement {
     clearTimeout(this._hideTimer);
     this._hideTimer = null;
     this.collapsed = false;
-  };
-
-  _pauseCollapse = () => {
-    clearTimeout(this._hideTimer);
   };
 
   _minimise = () => {
@@ -482,12 +473,6 @@ export class FlyoutV2Element extends LitElement {
               : nothing
           }
           ${this._renderHamburgerItem(
-            PANEL_PROJECT,
-            "Project",
-            this.iconHouse.node[0].cloneNode(true),
-            this._onProjectClick,
-          )}
-          ${this._renderHamburgerItem(
             PANEL_SETTINGS,
             "Settings",
             this.iconGear.node[0],
@@ -498,19 +483,11 @@ export class FlyoutV2Element extends LitElement {
     `;
   }
 
-  // Named after what the main view actually holds on this project.
   _menuLabel() {
-    const parts = [];
-    if (this._hasVersions || this._hasLanguages) {
-      parts.push("Version");
-    }
-    if (this._searchEnabled) {
-      parts.push(parts.length ? "search" : "Search");
-    }
-    return parts.join(" & ") || "Docs";
+    return this._searchEnabled ? "Search & build details" : "Build details";
   }
 
-  // What a minimised bar shrinks to: a labelled, clickable pill.
+  // What a folded bar shrinks to: a tab with the logo and the version.
   renderPill() {
     return html`
       <button
@@ -519,7 +496,7 @@ export class FlyoutV2Element extends LitElement {
         title="Show documentation tools"
         aria-label="Show documentation tools"
       >
-        ${this.iconBars.node[0].cloneNode(true)}
+        <img src="${READTHEDOCS_LOGO}" alt="" />
         <span
           >${this._hasVersions ? this.config.versions.current.slug : "Docs"}</span
         >
@@ -561,8 +538,6 @@ export class FlyoutV2Element extends LitElement {
         return html`<readthedocs-filetreediff-panel
           .config=${this.config}
         ></readthedocs-filetreediff-panel>`;
-      case PANEL_PROJECT:
-        return this.renderProject();
       case PANEL_SETTINGS:
         return this.renderSettings();
       case PANEL_MENU:
@@ -576,6 +551,15 @@ export class FlyoutV2Element extends LitElement {
     const filename = this.config.readthedocs.resolver.filename;
 
     return html`
+      ${
+        this._searchEnabled
+          ? html`<readthedocs-search-panel
+              .config=${this.config}
+              direction=${this._growDirection()}
+              anchor=${this._growAnchor()}
+            ></readthedocs-search-panel>`
+          : nothing
+      }
       ${
         this._hasLanguages
           ? html`<select
@@ -624,19 +608,13 @@ export class FlyoutV2Element extends LitElement {
             </select>`
           : nothing
       }
-      ${
-        this._searchEnabled
-          ? html`<readthedocs-search-panel
-              .config=${this.config}
-              direction=${this._growDirection()}
-              anchor=${this._growAnchor()}
-            ></readthedocs-search-panel>`
-          : nothing
-      }
+      ${this.renderProjectDetails()}
     `;
   }
 
-  renderProject() {
+  // Downloads and the project's pages on Read the Docs, as part of the
+  // main view.
+  renderProjectDetails() {
     const { slug, urls } = this.config.projects.current;
     const vcs = this.config.addons.flyout.vcs;
 
@@ -660,16 +638,29 @@ export class FlyoutV2Element extends LitElement {
           : nothing
       }
       <span class="bar-links">
-        <a href="${addUtmParameters(toAppUrl(urls.home), "flyout", slug)}">
-          ${this.iconHouse.node[0]} Project home
+        <a
+          href="${addUtmParameters(toAppUrl(urls.home), "flyout", slug)}"
+          title="Project home"
+          aria-label="Project home"
+        >
+          ${this.iconHouse.node[0]}
         </a>
-        <a href="${addUtmParameters(toAppUrl(urls.builds), "flyout", slug)}">
-          ${this.iconHammer.node[0]} Builds
+        <a
+          href="${addUtmParameters(toAppUrl(urls.builds), "flyout", slug)}"
+          title="Builds"
+          aria-label="Builds"
+        >
+          ${this.iconHammer.node[0]}
         </a>
         ${
           vcs?.view_url
-            ? html`<a href="${vcs.view_url}" target="_blank">
-                ${this.iconExternalLink.node[0]} Source on ${vcs.name}
+            ? html`<a
+                href="${vcs.view_url}"
+                target="_blank"
+                title="View source on ${vcs.name}"
+                aria-label="View source on ${vcs.name}"
+              >
+                ${this.iconExternalLink.node[0]}
               </a>`
             : nothing
         }
@@ -677,7 +668,7 @@ export class FlyoutV2Element extends LitElement {
     `;
   }
 
-  // Always the last thing in the bar, whichever addon is showing.
+  // After the bell in every view.
   renderBranding() {
     return html`
       <a
@@ -785,13 +776,23 @@ export class FlyoutV2Element extends LitElement {
   // old width to the new one instead of jumping.
 
   willUpdate(changedProperties) {
-    if (changedProperties.has("activePanel") && this.hasUpdated) {
+    if (
+      (changedProperties.has("activePanel") ||
+        changedProperties.has("collapsed")) &&
+      this.hasUpdated
+    ) {
       this._widthBefore = this._container()?.getBoundingClientRect().width;
     }
   }
 
   async updated(changedProperties) {
-    if (!changedProperties.has("activePanel") || !this._widthBefore) {
+    if (
+      !(
+        changedProperties.has("activePanel") ||
+        changedProperties.has("collapsed")
+      ) ||
+      !this._widthBefore
+    ) {
       return;
     }
     const before = this._widthBefore;
@@ -808,7 +809,8 @@ export class FlyoutV2Element extends LitElement {
     const after = container.getBoundingClientRect().width;
 
     const timing = { duration: 200, easing: "ease" };
-    content.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    const fading = this.collapsed ? container.querySelector(".pill") : content;
+    fading.animate([{ opacity: 0 }, { opacity: 1 }], timing);
     if (before === after) {
       return;
     }
@@ -837,17 +839,17 @@ export class FlyoutV2Element extends LitElement {
       <div
         class=${classMap(classes)}
         @keydown=${this._onKeydown}
-        @mouseenter=${this._pauseCollapse}
+        @mouseenter=${this._cancelCollapse}
         @mouseleave=${this._scheduleCollapse}
-        @focusin=${this._pauseCollapse}
+        @focusin=${this._cancelCollapse}
         @focusout=${this._scheduleCollapse}
       >
         ${this.renderPill()} ${this.renderHamburger()}
         <div class="bar-content panel-${this.activePanel}">
           ${this.renderBarContent()}
         </div>
-        ${this.renderNotifications()} ${this.renderMinimise()}
-        ${this.renderBranding()}
+        ${this.renderNotifications()} ${this.renderBranding()}
+        ${this.renderMinimise()}
       </div>
     `;
   }

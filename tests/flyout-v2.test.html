@@ -145,7 +145,7 @@
         });
 
         describe("Flyout v2", () => {
-          it("puts language, version and search in the main view", async () => {
+          it("puts search and the build details in the main view", async () => {
             const element = await render(config);
             const selects = root(element).querySelectorAll(
               ".bar-content select",
@@ -153,6 +153,7 @@
             expect([...selects].map((s) => s.ariaLabel)).to.deep.equal([
               "Language",
               "Version",
+              "Download",
             ]);
             const [language, version] = selects;
             expect(language.selectedOptions[0].textContent.trim()).to.equal(
@@ -199,8 +200,7 @@
           it("lists the addons, naming the main view after what it holds", async () => {
             let element = await render(config);
             expect(listLabels(element)).to.deep.equal([
-              "Version & search",
-              "Project",
+              "Search & build details",
               "Settings",
             ]);
 
@@ -208,7 +208,7 @@
             config = structuredClone(config);
             config.addons.search.enabled = false;
             element = await render(config);
-            expect(listLabels(element)[0]).to.equal("Version");
+            expect(listLabels(element)[0]).to.equal("Build details");
           });
 
           it("opens the list on click only and closes it on a pick", async () => {
@@ -221,15 +221,14 @@
             await elementUpdated(element);
             expect(shown()).to.be.true;
 
-            await pick(element, "Project");
+            await pick(element, "Settings");
             expect(shown()).to.be.false;
           });
 
-          it("keeps downloads and project links under Project", async () => {
+          it("offers downloads and project links in the main view", async () => {
             const element = await render(config);
             const navigated = [];
             element._navigate = (url) => navigated.push(url);
-            await pick(element, "Project");
 
             // Picking a format navigates and resets the select.
             const download = root(element).querySelector(
@@ -246,15 +245,12 @@
 
             const links = [
               ...root(element).querySelectorAll(".bar-links a"),
-            ].map((a) => a.textContent.trim());
+            ].map((a) => a.getAttribute("aria-label"));
             expect(links).to.deep.equal([
               "Project home",
               "Builds",
-              "Source on GitHub",
+              "View source on GitHub",
             ]);
-            expect(
-              flyoutV2.FlyoutV2Addon.getLocalStorage().activePanel,
-            ).to.equal(flyoutV2.PANEL_PROJECT);
           });
 
           it("shows changed files only on external versions, and opens on them", async () => {
@@ -289,11 +285,10 @@
 
           it("does not remember Settings as the place to land", async () => {
             const element = await render(config);
-            await pick(element, "Project");
             await pick(element, "Settings");
             expect(
               flyoutV2.FlyoutV2Addon.getLocalStorage().activePanel,
-            ).to.equal(flyoutV2.PANEL_PROJECT);
+            ).to.not.equal(flyoutV2.PANEL_SETTINGS);
           });
 
           it("announces a notification once per session under the bell", async () => {
@@ -366,14 +361,14 @@
                 new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
               );
 
-            await pick(element, "Project");
+            await pick(element, "Settings");
             root(element).querySelector(".hamburger-trigger").click();
             await elementUpdated(element);
             escape();
             await elementUpdated(element);
             // The list closes; the reader stays on the addon they chose.
             expect(element.hamburgerOpen).to.be.false;
-            expect(root(element).querySelector(".bar-links")).to.exist;
+            expect(root(element).querySelector(".bar-field")).to.exist;
 
             await pick(element, listLabels(element)[0]);
             const search = root(element).querySelector(
@@ -482,7 +477,7 @@
             ).to.be.true;
           });
 
-          it("minimises to a pill and comes back when the pill is clicked", async () => {
+          it("folds to a tab and comes back on hover or a click", async () => {
             const element = await render(config);
             const container = root(element).querySelector(".container");
             const pill = root(element).querySelector(".pill");
@@ -498,11 +493,13 @@
                 .display,
             ).to.equal("none");
 
-            // Hovering is not enough; it takes a click.
             container.dispatchEvent(new Event("mouseenter"));
             await elementUpdated(element);
-            expect(container.classList.contains("collapsed")).to.be.true;
+            expect(container.classList.contains("collapsed")).to.be.false;
 
+            // Touch and keyboard: the tab is a button.
+            root(element).querySelector(".bar-button.minimise").click();
+            await elementUpdated(element);
             pill.click();
             await elementUpdated(element);
             expect(container.classList.contains("collapsed")).to.be.false;
@@ -519,7 +516,8 @@
             ).to.be.true;
           });
 
-          it("stays put by default", async () => {
+          it("stays put with auto-hide off", async () => {
+            flyoutV2.FlyoutV2Addon.setLocalStorage({ autoHide: false });
             const element = await render(config);
             element.autoHideDelay = 10;
             const container = root(element).querySelector(".container");
@@ -529,8 +527,7 @@
             expect(container.classList.contains("collapsed")).to.be.false;
           });
 
-          it("minimises itself when idle with auto-hide on", async () => {
-            flyoutV2.FlyoutV2Addon.setLocalStorage({ autoHide: true });
+          it("folds by itself when left alone", async () => {
             const element = await render(config);
             element.autoHideDelay = 10;
             const container = root(element).querySelector(".container");

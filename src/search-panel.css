@@ -3,7 +3,7 @@
 /* Derived on the host so they follow the bar's theme. */
 :host {
   display: block;
-  min-width: min(18em, calc(100vw - 16em));
+  min-width: min(17em, calc(100vw - 16em));
   --readthedocs-search-panel-color: var(
     --readthedocs-flyout-v2-item-link-color,
     rgb(252, 252, 252)
@@ -62,8 +62,43 @@ form {
   align-items: center;
   margin: 0;
   padding: 0.3em 0.5em;
-  border-radius: 0.25em;
+  border: 1px solid var(--readthedocs-search-panel-divider-color);
+  border-radius: 0.4em;
   background-color: var(--readthedocs-search-panel-input-background-color);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+form:hover {
+  border-color: var(--readthedocs-search-panel-muted-color);
+}
+
+form:focus-within {
+  border-color: var(--readthedocs-flyout-v2-active-color, #27ae60);
+  box-shadow: 0 0 0 2px
+    color-mix(
+      in srgb,
+      var(--readthedocs-flyout-v2-active-color, #27ae60) 30%,
+      transparent
+    );
+}
+
+/* The shortcut, until the reader is in the box. */
+form kbd {
+  flex-shrink: 0;
+  padding: 0 0.45em;
+  border: 1px solid var(--readthedocs-search-panel-divider-color);
+  border-radius: 0.3em;
+  font-family: inherit;
+  font-size: 0.8em;
+  line-height: 1.5em;
+  color: var(--readthedocs-search-panel-muted-color);
+}
+
+/* Hidden, not removed: the bar must not change width on focus. */
+form:focus-within kbd {
+  visibility: hidden;
 }
 
 form label {

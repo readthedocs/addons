@@ -105,6 +105,7 @@ export class SearchPanelElement extends LitElement {
             @input=${this._onInput}
             @keydown=${this._onKeydown}
           />
+          <kbd title="Press / to search" aria-hidden="true">/</kbd>
         </form>
         ${
           content === nothing
