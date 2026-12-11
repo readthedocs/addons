@@ -8,10 +8,10 @@
     );
     --readthedocs-flyout-v2-line-height: 1.4em;
     --readthedocs-flyout-v2-row-height: 2.4em;
-    /* Top-center anchors its left edge this far left of the middle and
-     * grows to the right, so the hamburger never moves. Half the width of
-     * the default addon centres it. */
-    --readthedocs-flyout-v2-center-offset: 14em;
+    /* Every view shares this width, so switching addons never moves the
+     * hamburger, the bell or the logo. It fits the widest view; a view
+     * that is wider still scrolls sideways inside the bar. */
+    --readthedocs-flyout-v2-width: 56em;
     /* Gap between the bar and the screen edges it does not sit on. */
     --readthedocs-flyout-v2-edge-offset: 1em;
     /* Gap between the bar and the cards that drop out of it. */
@@ -59,6 +59,7 @@
   align-items: flex-start;
   gap: 0.25em;
   padding-right: 0.5em;
+  width: var(--readthedocs-flyout-v2-width);
   max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
   font-family: var(--readthedocs-flyout-v2-font-family);
   font-size: var(--readthedocs-flyout-v2-font-size);
@@ -77,11 +78,8 @@
 
 .container.top-center {
   top: 0;
-  left: calc(50% - var(--readthedocs-flyout-v2-center-offset));
-  max-width: calc(
-    50vw + var(--readthedocs-flyout-v2-center-offset) -
-      var(--readthedocs-flyout-v2-edge-offset)
-  );
+  left: 50%;
+  translate: -50% 0;
 }
 
 .container.top-left {
@@ -124,16 +122,11 @@
   right: var(--readthedocs-flyout-v2-edge-offset);
 }
 
-/* Narrow screens: every position hugs the anchored side and may use the
- * whole width; content that still does not fit scrolls sideways. */
+/* Narrow screens: the bar may use the whole width; content that still does
+ * not fit scrolls sideways. */
 @media (max-width: 600px) {
   .container {
     --readthedocs-flyout-v2-edge-offset: 0.5em;
-  }
-
-  .container.top-center {
-    left: var(--readthedocs-flyout-v2-edge-offset);
-    max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
   }
 }
 
@@ -183,6 +176,7 @@
 }
 
 .container.collapsed {
+  width: auto;
   padding: 0;
 }
 
@@ -192,13 +186,6 @@
 
 .container.collapsed > .pill {
   display: flex;
-}
-
-/* The folded tab has no hamburger to keep still, so at top-center it sits
- * in the middle. Unfolding slides it back to the bar's anchored edge. */
-.container.top-center.collapsed {
-  left: 50%;
-  translate: -50% 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -417,6 +404,7 @@
 
 .bar-content {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 0.4em;
   min-height: var(--readthedocs-flyout-v2-row-height);

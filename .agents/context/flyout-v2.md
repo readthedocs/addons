@@ -60,10 +60,10 @@ replaced.
   logo; the logo is fine.)
 - **The folded tab shows the version with the branch icon** (review feedback), the
   same icon the classic flyout puts next to the version.
-- **At top-center the folded tab is centred** (review feedback). The open
-  bar still anchors left of the middle so the hamburger never moves; folding
-  and unfolding animate the left edge together with the width
-  (`updated()` in `flyout-v2.js`), so the tab slides instead of jumping.
+- **At top-center the bar and the folded tab are centred** (review
+  feedback). Folding and unfolding animate the left edge together with the
+  width (`updated()` in `flyout-v2.js`), so the tab slides instead of
+  jumping.
 - **No explicit fold/minimise button.** It was tried at two positions and
   removed as weird. The bar folds by itself (see below).
 
@@ -88,9 +88,13 @@ replaced.
 
 ### Motion and layout
 
-- **Nothing may jump.** A fixed/remembered bar width was rejected as busted.
-  The agreed pattern: the bar is content-sized and **grows in one direction
-  only**, so the hamburger never moves; width changes animate.
+- **Nothing may jump.** An earlier fixed/remembered width was rejected as
+  busted, and the bar became content-sized, growing in one direction only.
+  Later review feedback replaced that with **one fixed width for every
+  view** (`--readthedocs-flyout-v2-width`, sized to the widest view), so
+  switching addons moves nothing at all. A view that is wider still scrolls
+  sideways inside the bar; a narrower one (Settings) leaves space before
+  the bell.
 - **Janky transitions are not acceptable**, and they must be checked frame by
   frame, not from still screenshots. See "How to check your work".
 - **At the bottom of the screen everything opens upward.** This came from a
@@ -131,7 +135,7 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - Escape closes what is open, then clears the search box. It never switches
   view.
 - Outside the main view a search button jumps back to the search box.
-- Under 600px the bar hugs its side and scrolls sideways if it must.
+- Under 600px the bar fills the width and scrolls sideways if it must.
 - The main view's entry in the list is called "Search & build details".
   Eric proposed "Build details" for the earlier search-less view.
 

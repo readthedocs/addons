@@ -805,8 +805,8 @@ export class FlyoutV2Element extends LitElement {
   }
 
   // ---- Width changes ----
-  // The bar is sized by its content. Switching addons animates from the
-  // old width to the new one instead of jumping.
+  // Every view shares one width (--readthedocs-flyout-v2-width), so only
+  // folding and unfolding change it. That animates instead of jumping.
 
   willUpdate(changedProperties) {
     if (
@@ -843,8 +843,8 @@ export class FlyoutV2Element extends LitElement {
     await content.firstElementChild?.updateComplete;
     const afterRect = container.getBoundingClientRect();
     const after = afterRect.width;
-    // The folded tab is centred at top-center while the bar is anchored
-    // left of the middle, so folding also moves the left edge.
+    // At top-center the bar and the tab are both centred, so folding also
+    // moves the left edge.
     const leftBefore = this._leftBefore;
     const moves = Math.abs(leftBefore - afterRect.left) > 0.5;
 
