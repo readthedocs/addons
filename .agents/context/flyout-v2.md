@@ -1,0 +1,253 @@
+# Flyout v2: context for whoever works on this next
+
+This is the working context behind PR #688 (issue #574, "New addons UI").
+It records the decisions Eric made while steering the work, why the UI is the
+way it is, how to run and check it, and what is still open. The PR
+description says what the bar does; this file says why, and what not to undo
+by accident.
+
+Read "Decisions" before changing behaviour. Most of them replaced something
+that had already been tried and rejected.
+
+## What it is, in one paragraph
+
+A single bar (`readthedocs-flyout-v2`) that hosts the other addons' UIs
+inline. It ships in the same bundle as the current addons and only activates
+with `?readthedocs-flyout-v2=true`. When active, the classic flyout, search
+modal, notification toast and file tree diff bar step aside through a
+one-line `isFlyoutV2Enabled()` guard in each addon's `isEnabled`.
+
+## Decisions
+
+Each line is a call Eric made, with the reason he gave or the thing it
+replaced.
+
+### Scope and rollout
+
+- **Full redesign, not an add-on to the classic flyout.** An early version
+  only extended the existing flyout and was sent back.
+- **Ship as "v2" next to v1 behind a GET parameter**, so it can be tested on
+  real docs without a deploy switch. The opt-in is remembered in
+  `localStorage` so following links keeps v2.
+- **There must be a way back to the classic flyout from the bar.** It lives
+  only in Settings, as a × whose tooltip says what it does. A text link
+  ("Classic flyout") was rejected as weird.
+- **Follow the patterns already in the codebase** and keep the PR reviewable.
+  Reuse existing elements by subclassing (see the `*-panel.js` files) rather
+  than copying them.
+
+### The bar itself
+
+- **The bar is the whole UI. No expanded pane.** Each addon renders a
+  bar-sized version of itself. Several earlier iterations with panes,
+  sidebars and an "expanded" mode were rejected.
+- **A hamburger switches addons, with labelled entries.** Addon icons belong
+  in that list, not spread along the bar.
+- **Search and the build details live together in the main view**: search
+  box, language, version, downloads, project links. A variant that moved
+  downloads and links to a separate "Project" view to make room for search
+  was shipped and then reversed; he expected search to be added, not swapped
+  in.
+- **Hide the version selector when there is only one version.**
+- **The Read the Docs mark is not a button, toggle or big wordmark.** It is a
+  small mark that links out, and it is the last thing in the bar. The
+  notification bell sits before it, never outside it.
+- **No "Addons docs" link.** It was added for parity with the classic footer
+  and removed as a hack.
+- **No explicit fold/minimise button.** It was tried at two positions and
+  removed as weird. The bar folds by itself (see below).
+
+### Dropdowns and settings
+
+- **Every dropdown names itself with a disabled first item** (Language,
+  Version, Download, Position, Theme, Base version). No labels next to
+  selects, no sidebar explaining settings.
+- **Downloads are a dropdown like versions**, not a list or footer that
+  widens the bar. The select resets to its placeholder after a pick.
+- **Settings holds configuration only**: position, theme, auto-hide, and the
+  × back to classic. Project links were moved out of it on request.
+- **Themes are required.** Dark is not always wanted, so there is a dark /
+  light / system choice.
+
+### Notifications
+
+- **The notification lives inside the bell**, as a dropdown. A version that
+  showed it permanently under the bar was rejected ("it's just always
+  showing"), and a later version that looked like a second box stuck to the
+  bar was called busted. It is now a card detached from the bar.
+
+### Motion and layout
+
+- **Nothing may jump.** A fixed/remembered bar width was rejected as busted.
+  The agreed pattern: the bar is content-sized and **grows in one direction
+  only**, so the hamburger never moves; width changes animate.
+- **Janky transitions are not acceptable**, and they must be checked frame by
+  frame, not from still screenshots. See "How to check your work".
+- **At the bottom of the screen everything opens upward.** This came from a
+  bug report, with the instruction to look for other edge cases like it.
+- **The list closes when you pick something.**
+
+### Changed files and the visual diff
+
+- **A filter box appears when more than ten files changed.**
+- **The reader can change the version the visual diff compares against**, and
+  the UI must make it obvious that it is a comparison. Hence the row reads
+  "Show diff vs <version>".
+
+### How Eric wants the work done
+
+- Always keep the PR description current, with screenshots hot-linked from
+  `docs/screenshots/` on the branch.
+- Check the UI in a real browser and find problems yourself before he does.
+- Use taste: pick what matters most rather than implementing everything, and
+  keep interactions clean.
+- Make it easy to demo, including on live docs.
+
+## Things decided by the implementer, not by Eric
+
+These were judgment calls made to fill gaps. They are fair game to change.
+
+- Auto-hide is on by default (the issue asks for it) and folds the bar into
+  a small tab showing the logo and version. Hover, focus or click unfolds
+  it. An earlier thin slide-away handle was replaced because it is close to
+  unusable on touch. Eric called an earlier pill version "not great"; the
+  current tab has not been explicitly approved.
+- The hamburger opens on click only. Hover-to-open caused a run of bugs and
+  was dropped after a UX review.
+- A pull request build opens on Changed files when nothing is remembered.
+  Settings is never the remembered view.
+- The notification opens by itself once per browser session for 8 seconds;
+  afterwards only the bell's dot shows.
+- Escape closes what is open, then clears the search box. It never switches
+  view.
+- Outside the main view a search button jumps back to the search box.
+- Under 600px the bar hugs its side and scrolls sideways if it must.
+- The main view's entry in the list is called "Search & build details".
+  Eric proposed "Build details" for the earlier search-less view.
+
+## Open questions waiting on Eric
+
+- **The logo "looks outdated".** The artwork is identical to the wordmark on
+  about.readthedocs.com, so the complaint is probably about rendering (small
+  and faint). Options offered: larger and full strength, the two-tone style
+  of the site's app icon, or dropping it. No answer yet.
+- **Saving settings on the parent domain.** Possible for pull request
+  previews, because `readthedocs.build` is not on the Public Suffix List, by
+  mirroring settings into a cookie. Not possible for `readthedocs.io` or
+  `readthedocs-hosted.com`, which Read the Docs put on that list on purpose.
+  Waiting on a go-ahead and on scope (`org.readthedocs.build` or all of
+  `readthedocs.build`).
+- **Is the folded tab the right idle state**, or should the thin handle come
+  back?
+
+## Known gaps
+
+- Language, Version and Download navigate as soon as the value changes. That
+  is a WCAG 3.2.2 problem for keyboard users in some browsers, and long
+  version lists cannot be filtered.
+- The diff chunk arrows are inherited `<span>`s. They are 24px targets now
+  but still cannot be reached with the keyboard.
+- Pinned versions (in the issue) need a field in the Addons API first.
+- The list of changed files is computed server-side against the configured
+  base; only the visual diff follows the reader's base pick.
+- Theme-hardcoded `<readthedocs-notification>` elements get no config under
+  v2, because the toast addon steps aside.
+- All strings are English.
+- v2 adds roughly 15 KB gzipped to the shared bundle for everyone.
+
+## Map of the code
+
+| File                                                                                               | What to know                                                                                       |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/flyout-v2.js`, `.css`                                                                         | The bar. `PANEL_*` constants are the views. `_switchPanel` is the one place a view changes.        |
+| `src/search-panel.js`, `.css`                                                                      | The always-visible search box. Its results card is positioned against the bar, not the panel.      |
+| `src/filetreediff-panel.js`, `.css`                                                                | Subclass of `FileTreeDiffElement`; adds the base-version select and the file filter through hooks. |
+| `src/notification-panel.js`, `.css`                                                                | Subclass of `NotificationElement`; the bar decides when it shows.                                  |
+| `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                     | Small hooks added for the panels. Classic behaviour is unchanged.                                  |
+| `src/utils.js`                                                                                     | `isFlyoutV2Enabled()`, `persistFlyoutV2OptIn()`.                                                   |
+| `public/flyout-v2.html`                                                                            | Demo page for `npm run dev`.                                                                       |
+| `tests/flyout-v2*.test.html`, `tests/search-panel.test.html`, `tests/filetreediff-panel.test.html` | The v2 tests.                                                                                      |
+
+## Traps that cost time
+
+- **CSS variables only exist if `src/defaults.js` adopts them.** The bar's
+  `@layer defaults { :root { ... } }` block is copied to the document at
+  startup. Tests must do the same
+  (`document.adoptedStyleSheets = [defaultStyleSheet]`) or offsets resolve
+  to nothing and layout assertions lie.
+- **Panel colours are declared on `:host`, not `:root`**, so a theme class on
+  the bar flows into them. Moving them back to `:root` breaks theming.
+- **Do not name a custom attribute `align`.** Browsers still map it to
+  `text-align`, even on custom elements. The bar uses `anchor`.
+- **Never change layout from inside a `ResizeObserver` callback.** The
+  resulting loop error makes webpack-dev-server cover the page with an
+  overlay iframe that silently eats clicks, hover and hotkeys.
+- **`requestAnimationFrame` never fires in a background tab**, which is where
+  CI runs the browser. Use a timeout if something must happen in tests.
+- **Child custom elements render after the parent's `updated()`.** Measure
+  after awaiting their `updateComplete`, or animations start from an empty
+  bar.
+- **Test files run concurrently on one origin and share `localStorage`.**
+  Only remove your own keys. The opt-in test swaps in an in-memory store
+  because the real key would switch v1 off in other files.
+- **The same bar element is reused across tests in a file**, and Lit does not
+  re-render for a mutated config object. Reset element state in
+  `beforeEach` and pass a new object when a second render must differ.
+- **A regex with the `g` flag keeps state between matches.** In a fake server
+  route it matches the first request and misses the second.
+- **`dist/` is committed.** Rebuild with `npx webpack --mode=production`
+  after every source change, and expect it to conflict when merging `main`
+  (take either side, then rebuild).
+- **`main` requires Node 24 and sets `engine-strict`.** On an older Node use
+  `npm ci --engine-strict=false`.
+
+## How to check your work
+
+```
+npm run dev
+open http://localhost:8000/flyout-v2.html?readthedocs-flyout-v2=true
+npm test
+npm run lint
+```
+
+The dev mock (`public/_/readthedocs-addons.json`) describes a pull request
+build with twelve changed files, so every view is available.
+
+Passing tests are not evidence that it looks right. Two failures reached
+Eric because checks only looked at settled, cropped stills:
+
+- Look at the UI at 2x device scale.
+- For anything that moves, capture frames during the transition. A script
+  that records the page and dumps a strip of frames around each switch
+  catches snaps and flashes that a screenshot after a pause cannot.
+- Walk every position (five), both themes, a narrow viewport, and the
+  keyboard.
+
+## Demoing on live docs
+
+The branch's built bundle is served by jsDelivr, so the PR can run on any
+Read the Docs site without a deploy. Paste this into the DevTools console,
+replacing `<commit>` with the branch's latest short hash:
+
+```js
+localStorage.setItem("readthedocs-flyout-v2", "true");
+document
+  .querySelectorAll(
+    "readthedocs-flyout,readthedocs-search,readthedocs-notification,readthedocs-filetreediff",
+  )
+  .forEach((e) => e.remove());
+const define = customElements.define.bind(customElements);
+customElements.define = (name, cls, opts) => {
+  if (!customElements.get(name)) define(name, cls, opts);
+};
+const s = document.createElement("script");
+s.src =
+  "https://cdn.jsdelivr.net/gh/readthedocs/addons@<commit>/dist/readthedocs-addons.js";
+document.head.appendChild(s);
+```
+
+It lasts for one page load. Because the stock addons have already run, the
+theme's `versions.js` logs one harmless error, and the visual diff uses the
+stock code, so changing the diff base has no effect this way. For a clean
+run, use DevTools local overrides (or a redirect extension) to replace
+`/_/static/javascript/readthedocs-addons.js` with the jsDelivr URL.
