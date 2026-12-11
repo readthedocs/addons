@@ -520,56 +520,33 @@
             ).to.be.true;
           });
 
-          it("folds to a tab and comes back on hover or a click", async () => {
+          it("slides away leaving a handle, and comes back on hover or focus", async () => {
             const element = await render(config);
             const container = root(element).querySelector(".container");
-            const pill = root(element).querySelector(".pill");
-            expect(getComputedStyle(pill).display).to.equal("none");
+            const settle = () =>
+              container.getAnimations().forEach((a) => a.finish());
 
             element._minimise();
             await elementUpdated(element);
+            settle();
             expect(container.classList.contains("collapsed")).to.be.true;
-            expect(getComputedStyle(pill).display).to.not.equal("none");
-            expect(pill.textContent.trim()).to.equal("latest");
-            expect(pill.querySelector(".pill-version svg.fa-code-branch")).to
-              .exist;
-            expect(
-              getComputedStyle(root(element).querySelector(".bar-content"))
-                .display,
-            ).to.equal("none");
+            // Only a thin handle stays on screen.
+            const handle = container.getBoundingClientRect().bottom;
+            expect(handle).to.be.above(0);
+            expect(handle).to.be.below(15);
 
             container.dispatchEvent(new Event("mouseenter"));
             await elementUpdated(element);
+            settle();
             expect(container.classList.contains("collapsed")).to.be.false;
+            expect(container.getBoundingClientRect().top).to.equal(0);
 
-            // Touch and keyboard: the tab is a button.
+            // Keyboard: tabbing into the hidden bar brings it back.
             element._minimise();
             await elementUpdated(element);
-            pill.click();
+            container.dispatchEvent(new Event("focusin"));
             await elementUpdated(element);
             expect(container.classList.contains("collapsed")).to.be.false;
-          });
-
-          it("centres the folded tab at top-center", async () => {
-            const element = await render(config);
-            const container = root(element).querySelector(".container");
-            const unfoldedLeft = container.getBoundingClientRect().left;
-
-            element._minimise();
-            await elementUpdated(element);
-            container.getAnimations().forEach((a) => a.finish());
-            const tab = container.getBoundingClientRect();
-            expect(
-              Math.abs(tab.left + tab.width / 2 - window.innerWidth / 2),
-            ).to.be.below(1);
-
-            // Unfolded, the hamburger is back where it was.
-            container.dispatchEvent(new Event("mouseenter"));
-            await elementUpdated(element);
-            container.getAnimations().forEach((a) => a.finish());
-            expect(container.getBoundingClientRect().left).to.equal(
-              unfoldedLeft,
-            );
           });
 
           it("minimises when asked to hide", async () => {

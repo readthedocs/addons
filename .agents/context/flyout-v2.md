@@ -60,14 +60,15 @@ replaced.
   classic bar's bright filled ⓘ was replaced with a quiet "?" in the style of
   the bar's other icons. (This was first misread as a complaint about the
   logo; the logo is fine.)
-- **The folded tab shows the version with the branch icon** (review feedback), the
-  same icon the classic flyout puts next to the version.
-- **At top-center the bar and the folded tab are centred** (review
-  feedback). Folding and unfolding animate the left edge together with the
-  width (`updated()` in `flyout-v2.js`), so the tab slides instead of
-  jumping.
+- **At top-center the bar is centred** (review feedback).
 - **No explicit fold/minimise button.** It was tried at two positions and
-  removed as weird. The bar folds by itself (see below).
+  removed as weird. The bar hides by itself (see below).
+- **Auto-hide slides the bar away completely, leaving a thin handle**
+  (review feedback). A folded tab showing the logo and version replaced
+  this for a while and was removed: the version on it is not useful
+  information while the reader is not using the bar. Do not bring the tab
+  back. The handle is the original implementation, restored from
+  `53062a0`.
 
 ### Dropdowns and settings
 
@@ -124,11 +125,10 @@ replaced.
 
 These were judgment calls made to fill gaps. They are fair game to change.
 
-- Auto-hide is on by default (the issue asks for it) and folds the bar into
-  a small tab showing the logo and version. Hover, focus or click unfolds
-  it. An earlier thin slide-away handle was replaced because it is close to
-  unusable on touch. Eric called an earlier pill version "not great"; the
-  current tab has not been explicitly approved.
+- Auto-hide is on by default (the issue asks for it). The 0.6em handle is
+  a small target on touch screens; a tap on it does bring the bar back,
+  but if that proves hard to hit, make the handle taller rather than
+  bringing the tab back.
 - The hamburger opens on click only. Hover-to-open caused a run of bugs and
   was dropped after a UX review.
 - A pull request build opens on Changed files when nothing is remembered.
@@ -150,8 +150,6 @@ These were judgment calls made to fill gaps. They are fair game to change.
   `readthedocs-hosted.com`, which Read the Docs put on that list on purpose.
   Waiting on a go-ahead and on scope (`org.readthedocs.build` or all of
   `readthedocs.build`).
-- **Is the folded tab the right idle state**, or should the thin handle come
-  back?
 
 ## Known gaps
 

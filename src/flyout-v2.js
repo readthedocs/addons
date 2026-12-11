@@ -4,7 +4,6 @@ import {
   faArrowUpRightFromSquare,
   faBars,
   faBell,
-  faCodeBranch,
   faFileLines,
   faGear,
   faHammer,
@@ -54,7 +53,7 @@ const DEFAULT_POSITION = "top-center";
 const THEMES = ["dark", "light", "system"];
 const DEFAULT_THEME = "dark";
 
-// With auto-hide on: idle time before the bar minimises itself.
+// With auto-hide on: idle time before the bar slides away.
 const AUTO_HIDE_DELAY = 4000;
 // How long a notification stays open under the bell before folding away.
 const NOTIFICATION_SHOW_DELAY = 8000;
@@ -77,7 +76,7 @@ function toAppUrl(url) {
  * The main view puts search next to the build's details: language,
  * version, downloads and project links. The hamburger switches to the
  * other addons, each a compact, bar-sized version of itself. Left alone,
- * the bar folds into a small tab that brings it back.
+ * the bar slides out of view, leaving a thin handle that brings it back.
  */
 export class FlyoutV2Element extends LitElement {
   static elementName = "readthedocs-flyout-v2";
@@ -116,7 +115,6 @@ export class FlyoutV2Element extends LitElement {
     library.add(faArrowUpRightFromSquare);
     library.add(faBars);
     library.add(faBell);
-    library.add(faCodeBranch);
     library.add(faFileLines);
     library.add(faGear);
     library.add(faHammer);
@@ -126,7 +124,6 @@ export class FlyoutV2Element extends LitElement {
 
     this.iconBars = icon(faBars, { classes: ["icon"] });
     this.iconBell = icon(faBell, { classes: ["icon"] });
-    this.iconCodeBranch = icon(faCodeBranch, { classes: ["icon"] });
     this.iconExternalLink = icon(faArrowUpRightFromSquare, {
       classes: ["icon"],
     });
@@ -252,10 +249,10 @@ export class FlyoutV2Element extends LitElement {
     target?.focus();
   }
 
-  // ---- Minimising ----
-  // Left alone the bar folds into a small tab showing the version; hovering,
-  // focusing or clicking the tab unfolds it. Settings can turn the
-  // automatic folding off.
+  // ---- Auto-hide ----
+  // Left alone the bar slides out of view, leaving a thin handle at the
+  // screen edge; hovering, tapping or tabbing into it brings the bar back.
+  // Settings can turn auto-hide off.
 
   _isBusy() {
     // Keep the bar while it is hovered, is being typed in or tabbed
@@ -304,12 +301,6 @@ export class FlyoutV2Element extends LitElement {
     this.hamburgerOpen = false;
     this._closeNotifications();
     this.collapsed = true;
-  };
-
-  _onPillClick = (e) => {
-    e.stopPropagation();
-    this._cancelCollapse();
-    this._scheduleCollapse();
   };
 
   _onHamburgerToggle = (e) => {
@@ -526,31 +517,6 @@ export class FlyoutV2Element extends LitElement {
     `;
   }
 
-  // What a folded bar shrinks to: a tab with the logo and the version,
-  // marked with the same branch icon as the classic flyout.
-  renderPill() {
-    return html`
-      <button
-        class="pill"
-        @click=${this._onPillClick}
-        title="Show documentation tools"
-        aria-label="Show documentation tools"
-      >
-        <img src="${READTHEDOCS_LOGO}" alt="" />
-        ${
-          this._hasVersions
-            ? html`<span class="pill-version"
-                >${this.iconCodeBranch.node[0]}${
-                  this.config.versions.current.slug
-                }</span
-              >`
-            : html`<span>Docs</span>`
-        }
-        ${this.hasNotification ? html`<i class="pill-dot"></i>` : nothing}
-      </button>
-    `;
-  }
-
   // ---- Bar content per addon ----
 
   // Cards that drop out of the bar (search results, notifications) open
@@ -752,10 +718,7 @@ export class FlyoutV2Element extends LitElement {
             </option>`,
         )}
       </select>
-      <label
-        class="bar-field"
-        title="Minimise the bar by itself when it is left alone"
-      >
+      <label class="bar-field" title="Slide the bar away when it is left alone">
         <input
           type="checkbox"
           .checked=${this.autoHide}
@@ -804,68 +767,30 @@ export class FlyoutV2Element extends LitElement {
     `;
   }
 
-  // ---- Width changes ----
-  // Every view shares one width (--readthedocs-flyout-v2-width), so only
-  // folding and unfolding change it. That animates instead of jumping.
+  // ---- Switching addons ----
+  // Every view shares one width (--readthedocs-flyout-v2-width), so a
+  // switch only fades the new content in.
 
   willUpdate(changedProperties) {
-    if (
-      (changedProperties.has("activePanel") ||
-        changedProperties.has("collapsed")) &&
-      this.hasUpdated
-    ) {
-      const rect = this._container()?.getBoundingClientRect();
-      this._widthBefore = rect?.width;
-      this._leftBefore = rect?.left;
-    }
+    this._panelSwitched =
+      changedProperties.has("activePanel") && this.hasUpdated;
   }
 
-  async updated(changedProperties) {
+  async updated() {
     if (
-      !(
-        changedProperties.has("activePanel") ||
-        changedProperties.has("collapsed")
-      ) ||
-      !this._widthBefore
+      !this._panelSwitched ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
       return;
     }
-    const before = this._widthBefore;
-    this._widthBefore = null;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
-    const container = this._container();
-    const content = container.querySelector(".bar-content");
-    // An addon that is its own element renders after this one. Measuring
-    // before it has would animate towards an empty bar and then snap.
+    this._panelSwitched = false;
+    const content = this._container().querySelector(".bar-content");
+    // An addon that is its own element renders after this one.
     await content.firstElementChild?.updateComplete;
-    const afterRect = container.getBoundingClientRect();
-    const after = afterRect.width;
-    // At top-center the bar and the tab are both centred, so folding also
-    // moves the left edge.
-    const leftBefore = this._leftBefore;
-    const moves = Math.abs(leftBefore - afterRect.left) > 0.5;
-
-    const timing = { duration: 200, easing: "ease" };
-    const fading = this.collapsed ? container.querySelector(".pill") : content;
-    fading.animate([{ opacity: 0 }, { opacity: 1 }], timing);
-    if (before === after && !moves) {
-      return;
-    }
-    const from = { width: `${before}px` };
-    const to = { width: `${after}px` };
-    if (moves && this.position === "top-center") {
-      // Animate the left edge in pixels, with the centring translate off,
-      // so the tab slides between the middle and the anchor.
-      Object.assign(from, { left: `${leftBefore}px`, translate: "none" });
-      Object.assign(to, { left: `${afterRect.left}px`, translate: "none" });
-    }
-    container.classList.add("resizing");
-    const animation = container.animate([from, to], timing);
-    animation.onfinish = animation.oncancel = () =>
-      container.classList.remove("resizing");
+    content.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 200,
+      easing: "ease",
+    });
   }
 
   render() {
@@ -889,8 +814,7 @@ export class FlyoutV2Element extends LitElement {
         @focusin=${this._cancelCollapse}
         @focusout=${this._scheduleCollapse}
       >
-        ${this.renderPill()} ${this.renderHamburger()}
-        ${this.renderSearchShortcut()}
+        ${this.renderHamburger()} ${this.renderSearchShortcut()}
         <div class="bar-content panel-${this.activePanel}">
           ${this.renderBarContent()}
         </div>

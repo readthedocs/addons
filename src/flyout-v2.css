@@ -12,6 +12,8 @@
      * hamburger, the bell or the logo. It fits the widest view; a view
      * that is wider still scrolls sideways inside the bar. */
     --readthedocs-flyout-v2-width: 56em;
+    /* How much of the bar stays visible as a handle when it auto-hides. */
+    --readthedocs-flyout-v2-handle-size: 0.6em;
     /* Gap between the bar and the screen edges it does not sit on. */
     --readthedocs-flyout-v2-edge-offset: 1em;
     /* Gap between the bar and the cards that drop out of it. */
@@ -44,8 +46,7 @@
 }
 
 /* The logo mark is white; flip it on light backgrounds. */
-.container.theme-light .bar-branding img,
-.container.theme-light .pill img {
+.container.theme-light .bar-branding img {
   filter: invert(1);
 }
 
@@ -70,7 +71,9 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   border: 1px solid var(--readthedocs-flyout-v2-divider-color);
   border-top: none;
+  transform: translateY(var(--readthedocs-flyout-v2-ty, 0));
   transition:
+    transform 0.25s ease,
     background-color 0.2s ease,
     color 0.2s ease,
     border-color 0.2s ease;
@@ -130,66 +133,82 @@
   }
 }
 
-/* ---- Folded ----
- * The bar shrinks to a tab with the logo and the current version. Hovering,
- * focusing or clicking it brings the bar back. */
-
-.pill {
-  display: none;
-  align-items: center;
-  gap: 0.5em;
-  height: var(--readthedocs-flyout-v2-row-height);
-  padding: 0 0.8em 0 0.7em;
-  border: none;
-  background: none;
-  cursor: pointer;
-  font: inherit;
-  color: var(--readthedocs-flyout-v2-color);
-  white-space: nowrap;
-}
-
-.pill:hover {
-  color: var(--readthedocs-flyout-v2-item-link-color);
-}
-
-.pill img {
-  height: 1.4em;
-  width: auto;
-  opacity: 0.85;
-}
-
-.pill-version {
-  display: flex;
-  align-items: center;
-  gap: 0.35em;
-}
-.pill-version svg {
-  height: 0.85em;
-  width: 0.85em;
-  opacity: 0.75;
-}
-.pill-dot {
-  width: 0.45em;
-  height: 0.45em;
-  border-radius: 50%;
-  background-color: var(--readthedocs-flyout-v2-active-color);
-}
+/* ---- Auto-hide ----
+ * The bar slides out of view leaving a handle; hovering or focusing the
+ * handle slides it back. The collapse is delayed slightly so the bar does
+ * not vanish the instant the pointer leaves it. */
 
 .container.collapsed {
-  width: auto;
-  padding: 0;
+  --readthedocs-flyout-v2-ty: calc(
+    -100% + var(--readthedocs-flyout-v2-handle-size)
+  );
+  transition-delay: 0.5s;
 }
 
-.container.collapsed > :not(.pill) {
-  display: none;
+.container.collapsed.bottom-left,
+.container.collapsed.bottom-right {
+  --readthedocs-flyout-v2-ty: calc(
+    100% + var(--readthedocs-flyout-v2-edge-offset) -
+      var(--readthedocs-flyout-v2-handle-size)
+  );
 }
 
-.container.collapsed > .pill {
-  display: flex;
+.container.collapsed:hover,
+.container.collapsed:focus-within {
+  --readthedocs-flyout-v2-ty: 0;
+  transition-delay: 0s;
+}
+
+/* While hidden, the contents fade out so the handle is just the bar's edge
+ * and the grip, with no half-visible controls peeking through. */
+.container > * {
+  transition: opacity 0.25s ease;
+}
+
+.container.collapsed > * {
+  opacity: 0;
+  transition-delay: 0.5s;
+}
+
+.container.collapsed:hover > *,
+.container.collapsed:focus-within > * {
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* Grip mark on the handle edge so the collapsed bar reads as pullable. */
+.container::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 2em;
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--readthedocs-flyout-v2-muted-color);
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.container.collapsed::after {
+  opacity: 0.6;
+}
+
+.container.top-center::after,
+.container.top-left::after,
+.container.top-right::after {
+  bottom: 2px;
+}
+
+.container.bottom-left::after,
+.container.bottom-right::after {
+  top: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .container {
+  .container,
+  .container > * {
     transition: none;
   }
 
@@ -413,11 +432,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-}
-
-/* While the width animates between two addons. */
-.container.resizing {
-  overflow: hidden;
 }
 
 .bar-select {
