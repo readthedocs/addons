@@ -1,0 +1,698 @@
+<html>
+  <head>
+    <meta name="readthedocs-project-slug" content="project" />
+    <meta name="readthedocs-resolver-filename" content="/" />
+  </head>
+  <body>
+    <script type="module">
+      import { expect, elementUpdated } from "@open-wc/testing";
+      import { runTests } from "@web/test-runner-mocha";
+      import { defaultStyleSheet } from "../src/defaults.js";
+      import * as flyoutV2 from "../src/flyout-v2";
+      import { NotificationAddon } from "../src/notification";
+
+      let config;
+
+      // The bar's sizes and offsets are :root variables that the v2 bundle
+      // adopts at startup (`init-v2.js`); do the same so layout matches.
+      document.adoptedStyleSheets = [
+        defaultStyleSheet,
+        flyoutV2.flyoutV2DefaultStyleSheet,
+      ];
+
+      const render = async (cfg) => {
+        new flyoutV2.FlyoutV2Addon(cfg);
+        const element = document.querySelector("readthedocs-flyout-v2");
+        await elementUpdated(element);
+        return element;
+      };
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      const root = (element) => element.shadowRoot;
+      const listLabels = (element) =>
+        [...root(element).querySelectorAll(".hamburger-dropdown button")].map(
+          (b) => b.textContent.trim(),
+        );
+      const pick = async (element, label) => {
+        [...root(element).querySelectorAll(".hamburger-dropdown button")]
+          .find((b) => b.textContent.trim() === label)
+          .click();
+        await elementUpdated(element);
+      };
+      const withPullRequestNotification = (config) => {
+        config.addons.notifications = {
+          enabled: true,
+          show_on_latest: false,
+          show_on_non_stable: false,
+          show_on_external: true,
+        };
+        config.builds = {
+          current: {
+            urls: { build: "https://readthedocs.org/projects/p/builds/1/" },
+          },
+        };
+        config.versions.current.type = "external";
+        config.versions.current.urls = { vcs: "https://github.com/o/r/pull/1" };
+        return config;
+      };
+
+      runTests(async () => {
+        beforeEach(() => {
+          // Only touch this addon's key: test files run concurrently and
+          // share the origin's localStorage.
+          window.localStorage.removeItem(
+            flyoutV2.FlyoutV2Addon.getAddonLocalStorageKey(),
+          );
+          window.localStorage.removeItem(
+            NotificationAddon.getAddonLocalStorageKey(),
+          );
+          window.sessionStorage.removeItem(
+            "readthedocs-flyout-v2-notification-seen",
+          );
+          // The element is reused between tests: start each one expanded,
+          // with nothing open and nothing announced.
+          const existing = document.querySelector("readthedocs-flyout-v2");
+          if (existing) {
+            existing.hamburgerOpen = false;
+            existing.notificationsOpen = false;
+            existing._notificationAnnounced = false;
+          }
+
+          config = {
+            addons: {
+              search: { enabled: true },
+              flyout: {
+                enabled: true,
+                vcs: { name: "GitHub", view_url: "https://github.com/o/r" },
+              },
+            },
+            readthedocs: { resolver: { filename: "/" } },
+            projects: {
+              current: {
+                slug: "project",
+                versioning_scheme: "multiple_versions_with_translations",
+                language: { code: "en" },
+                urls: {
+                  documentation: "https://project.readthedocs.io/en/latest/",
+                  home: "https://readthedocs.org/projects/project/",
+                  builds: "https://readthedocs.org/projects/project/builds/",
+                  downloads:
+                    "https://readthedocs.org/projects/project/downloads/",
+                },
+              },
+              translations: [
+                {
+                  slug: "project-es",
+                  versioning_scheme: "multiple_versions_with_translations",
+                  language: { code: "es" },
+                  urls: {
+                    documentation: "https://project.readthedocs.io/es/latest/",
+                    home: "https://readthedocs.org/projects/project/",
+                    builds: "https://readthedocs.org/projects/project/builds/",
+                    downloads:
+                      "https://readthedocs.org/projects/project/downloads/",
+                  },
+                },
+              ],
+            },
+            versions: {
+              active: [
+                {
+                  slug: "stable",
+                  urls: {
+                    documentation: "https://project.readthedocs.io/en/stable/",
+                  },
+                },
+                {
+                  slug: "latest",
+                  urls: {
+                    documentation: "https://project.readthedocs.io/en/latest/",
+                  },
+                },
+              ],
+              current: {
+                slug: "latest",
+                type: "branch",
+                downloads: {
+                  pdf: "https://project.readthedocs.io/_/downloads/en/latest/pdf/",
+                },
+              },
+            },
+          };
+        });
+
+        describe("Flyout v2", () => {
+          it("puts search and the build details in the main view", async () => {
+            const element = await render(config);
+            const lists = root(element).querySelectorAll(
+              ".bar-content readthedocs-listbox",
+            );
+            expect([...lists].map((l) => l.label)).to.deep.equal([
+              "Language",
+              "Version",
+              "Download",
+            ]);
+            // Each button shows the current choice, or what it is for.
+            const shown = [...lists].map((l) =>
+              l.shadowRoot.querySelector(".trigger").textContent.trim(),
+            );
+            expect(shown).to.deep.equal(["en", "latest", "Download"]);
+            expect(
+              root(element).querySelector(
+                ".bar-content readthedocs-search-panel",
+              ),
+            ).to.exist;
+          });
+
+          it("does not grab focus for the search box on load", async () => {
+            const element = await render(config);
+            await elementUpdated(
+              root(element).querySelector("readthedocs-search-panel"),
+            );
+            expect(root(element).activeElement).to.equal(null);
+          });
+
+          it("hides the version selector when there is only one version", async () => {
+            config.versions.active = [config.versions.active[1]];
+            const element = await render(config);
+            expect(
+              root(element).querySelector(
+                'readthedocs-listbox[label="Version"]',
+              ),
+            ).to.not.exist;
+            expect(
+              root(element).querySelector(
+                'readthedocs-listbox[label="Language"]',
+              ),
+            ).to.exist;
+          });
+
+          it("marks the project's default version in the version list", async () => {
+            config.projects.current.default_version = "stable";
+            const element = await render(config);
+            const labels = root(element)
+              .querySelector(
+                '.bar-content readthedocs-listbox[label="Version"]',
+              )
+              .options.map((o) => o.label);
+            expect(labels).to.deep.equal(["stable ★", "latest"]);
+          });
+
+          it("lists the addons, naming the main view after what it holds", async () => {
+            let element = await render(config);
+            expect(listLabels(element)).to.deep.equal([
+              "Search & build details",
+              "Settings",
+            ]);
+
+            // A new object, as a real config reload would be.
+            config = structuredClone(config);
+            config.addons.search.enabled = false;
+            element = await render(config);
+            expect(listLabels(element)[0]).to.equal("Build details");
+          });
+
+          it("opens the list on click only and closes it on a pick", async () => {
+            const element = await render(config);
+            const dropdown = root(element).querySelector(".hamburger-dropdown");
+            const shown = () => getComputedStyle(dropdown).display !== "none";
+            expect(shown()).to.be.false;
+
+            root(element).querySelector(".hamburger-trigger").click();
+            await elementUpdated(element);
+            expect(shown()).to.be.true;
+
+            await pick(element, "Settings");
+            expect(shown()).to.be.false;
+          });
+
+          it("offers downloads and project links in the main view", async () => {
+            const element = await render(config);
+            const navigated = [];
+            element._navigate = (url) => navigated.push(url);
+
+            // Picking a format navigates and resets the list.
+            const download = root(element).querySelector(
+              '.bar-content readthedocs-listbox[label="Download"]',
+            );
+            download.value =
+              "https://project.readthedocs.io/_/downloads/en/latest/pdf/";
+            download.dispatchEvent(new Event("change"));
+            await elementUpdated(element);
+            expect(navigated).to.deep.equal([
+              "https://project.readthedocs.io/_/downloads/en/latest/pdf/",
+            ]);
+            expect(download.value).to.equal("");
+
+            const links = [
+              ...root(element).querySelectorAll(".bar-links a"),
+            ].map((a) => a.getAttribute("aria-label"));
+            expect(links).to.deep.equal([
+              "Project home",
+              "Builds",
+              "View source on GitHub",
+            ]);
+          });
+
+          it("shows changed files only on external versions, and opens on them", async () => {
+            expect(listLabels(await render(config))).to.not.include(
+              "Changed files",
+            );
+
+            config.versions.current.type = "external";
+            config.versions.current.urls = {
+              vcs: "https://github.com/o/r/pull/1",
+            };
+            config.addons.filetreediff = {
+              enabled: true,
+              diff: { added: [], modified: [] },
+            };
+            const element = await render(config);
+            expect(listLabels(element)).to.include("Changed files");
+            // Nothing remembered yet: a pull request build starts there.
+            expect(
+              root(element).querySelector("readthedocs-filetreediff-panel"),
+            ).to.exist;
+          });
+
+          it("falls back to the main view when a remembered addon is unavailable", async () => {
+            flyoutV2.FlyoutV2Addon.setLocalStorage({
+              activePanel: flyoutV2.PANEL_FILEDIFF,
+            });
+            const element = await render(config);
+            expect(
+              root(element).querySelector(
+                'readthedocs-listbox[label="Version"]',
+              ),
+            ).to.exist;
+          });
+
+          it("does not remember Settings as the place to land", async () => {
+            const element = await render(config);
+            await pick(element, "Settings");
+            expect(
+              flyoutV2.FlyoutV2Addon.getLocalStorage().activePanel,
+            ).to.not.equal(flyoutV2.PANEL_SETTINGS);
+          });
+
+          it("offers a refresh under the bell when a newer build lands", async () => {
+            const element = await render(config);
+            const wrap = () => root(element).querySelector(".bell-wrap");
+            // No notifications on this project: no bell until there is news.
+            expect(wrap()).to.not.exist;
+
+            element.collapsed = true;
+            element._buildWatcher.onNewBuild({
+              id: 2,
+              urls: { build: "https://readthedocs.org/projects/p/builds/2/" },
+            });
+            await elementUpdated(element);
+
+            // The bar comes back with the notice open.
+            expect(element.collapsed).to.be.false;
+            expect(wrap().hidden).to.be.false;
+            expect(wrap().classList.contains("open")).to.be.true;
+            const notice = root(element).querySelector(".build-notice");
+            expect(notice.textContent).to.contain("newer build");
+            expect(notice.querySelector("a").href).to.equal(
+              "https://readthedocs.org/projects/p/builds/2/",
+            );
+
+            let reloads = 0;
+            element._reload = () => reloads++;
+            notice.querySelector("button.refresh").click();
+            expect(reloads).to.equal(1);
+          });
+
+          it("watches for builds only while it is on the page", async () => {
+            const element = await render(config);
+            expect(element._buildWatcher._running).to.be.false;
+
+            // The page is a pull request preview that came from build 1.
+            config.builds = { current: { id: 1, urls: {} } };
+            config.versions.current.type = "external";
+            element.loadConfig(config);
+            expect(element._buildWatcher._running).to.be.true;
+            expect(element._buildWatcher.buildId).to.equal(1);
+
+            element.remove();
+            expect(element._buildWatcher._running).to.be.false;
+          });
+
+          it("announces a notification once per session under the bell", async () => {
+            let element = await render(withPullRequestNotification(config));
+            const panel = root(element).querySelector(
+              "readthedocs-notification-panel",
+            );
+            await elementUpdated(panel);
+            await elementUpdated(element);
+            const wrap = () => root(element).querySelector(".bell-wrap");
+
+            // First time this session: the dropdown opens by itself.
+            expect(panel.shadowRoot.textContent).to.contain(
+              "pull request build",
+            );
+            expect(wrap().hidden).to.be.false;
+            expect(wrap().classList.contains("open")).to.be.true;
+
+            // The notification fills a card exactly as wide as the bar.
+            const bar = root(element)
+              .querySelector(".container")
+              .getBoundingClientRect();
+            const card = root(element)
+              .querySelector(".bell-dropdown")
+              .getBoundingClientRect();
+            expect(card.width).to.equal(bar.width);
+            expect(panel.getBoundingClientRect().width).to.equal(
+              card.width - 2,
+            );
+
+            // The bell folds it away and brings it back.
+            root(element).querySelector(".bell").click();
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.false;
+            root(element).querySelector(".bell").click();
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.true;
+
+            // Opening the addon list folds it away: one dropdown at a time,
+            // and the list paints on top.
+            root(element).querySelector(".hamburger-trigger").click();
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.false;
+            expect(
+              parseInt(
+                getComputedStyle(
+                  root(element).querySelector(".hamburger-dropdown"),
+                ).zIndex,
+              ),
+            ).to.be.above(
+              parseInt(
+                getComputedStyle(root(element).querySelector(".bell-dropdown"))
+                  .zIndex,
+              ),
+            );
+
+            // A later page in the same session: only the bell, no repeat.
+            element.hamburgerOpen = false;
+            element._notificationAnnounced = false;
+            element.hasNotification = false;
+            panel._lastHasNotification = null;
+            panel.requestUpdate();
+            await elementUpdated(panel);
+            await elementUpdated(element);
+            expect(wrap().hidden).to.be.false;
+            expect(wrap().classList.contains("open")).to.be.false;
+
+            // Closing it for good removes the bell too.
+            root(element).querySelector(".bell").click();
+            await elementUpdated(element);
+            panel.shadowRoot.querySelector(".title a.right").click();
+            await elementUpdated(panel);
+            await elementUpdated(element);
+            expect(wrap().hidden).to.be.true;
+          });
+
+          it("closes what is open on Escape, then clears the search box", async () => {
+            const element = await render(config);
+            const container = root(element).querySelector(".container");
+            const escape = () =>
+              container.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+              );
+
+            await pick(element, "Settings");
+            root(element).querySelector(".hamburger-trigger").click();
+            await elementUpdated(element);
+            escape();
+            await elementUpdated(element);
+            // The list closes; the reader stays on the addon they chose.
+            expect(element.hamburgerOpen).to.be.false;
+            expect(root(element).querySelector(".bar-field")).to.exist;
+
+            await pick(element, listLabels(element)[0]);
+            const search = root(element).querySelector(
+              "readthedocs-search-panel",
+            );
+            await elementUpdated(search);
+            const input = search.shadowRoot.querySelector("input");
+            input.value = "ab";
+            input.dispatchEvent(new Event("input"));
+            await elementUpdated(search);
+            escape();
+            await elementUpdated(search);
+            expect(input.value).to.equal("");
+          });
+
+          it("keeps search one click away from the other views", async () => {
+            const element = await render(config);
+            expect(
+              root(element).querySelector('.bar-button[aria-label="Search"]'),
+            ).to.not.exist;
+
+            await pick(element, "Settings");
+            root(element)
+              .querySelector('.bar-button[aria-label="Search"]')
+              .click();
+            await elementUpdated(element);
+            const search = root(element).querySelector(
+              "readthedocs-search-panel",
+            );
+            await elementUpdated(search);
+            await elementUpdated(element);
+            expect(search).to.exist;
+            expect(search.shadowRoot.activeElement?.type).to.equal("search");
+          });
+
+          it("carries keyboard focus into the picked view", async () => {
+            const element = await render(config);
+            // A click with detail 0 is what Enter or Space on a button sends.
+            [...root(element).querySelectorAll(".hamburger-dropdown button")]
+              .find((b) => b.textContent.trim() === "Settings")
+              .dispatchEvent(new MouseEvent("click", { detail: 0 }));
+            await elementUpdated(element);
+            await sleep(20);
+            expect(root(element).activeElement?.label).to.equal("Position");
+            root(element).activeElement.blur();
+          });
+
+          it("grows in one direction and animates the width change", async () => {
+            const element = await render(config);
+            const container = root(element).querySelector(".container");
+            const trigger = root(element).querySelector(".hamburger-trigger");
+            const triggerBefore = trigger.getBoundingClientRect().left;
+            const widthBefore = container.getBoundingClientRect().width;
+
+            await pick(element, "Settings");
+
+            // The hamburger stays put while the other edge moves.
+            expect(trigger.getBoundingClientRect().left).to.equal(
+              triggerBefore,
+            );
+            // The animation starts once the new addon has rendered. In a
+            // window too narrow for either addon both fill the bar and
+            // there is nothing to animate.
+            await sleep(30);
+            if (container.getBoundingClientRect().width !== widthBefore) {
+              expect(container.getAnimations().length).to.equal(1);
+            }
+          });
+
+          it("persists the position, and opens upward at the bottom", async () => {
+            const element = await render(config);
+            await pick(element, "Settings");
+
+            const select = root(element).querySelector(
+              '.bar-content readthedocs-listbox[label="Position"]',
+            );
+            select.value = "bottom-right";
+            select.dispatchEvent(new Event("change"));
+            await elementUpdated(element);
+
+            expect(root(element).querySelector(".container.bottom-right")).to
+              .exist;
+            expect(flyoutV2.FlyoutV2Addon.getLocalStorage().position).to.equal(
+              "bottom-right",
+            );
+
+            root(element).querySelector(".hamburger-trigger").click();
+            await elementUpdated(element);
+            const dropdown = root(element).querySelector(".hamburger-dropdown");
+            const trigger = root(element).querySelector(".hamburger-trigger");
+            expect(dropdown.getBoundingClientRect().bottom).to.be.at.most(
+              trigger.getBoundingClientRect().top + 1,
+            );
+
+            // ... and the search results open upward too.
+            await pick(element, listLabels(element)[0]);
+            expect(
+              root(element)
+                .querySelector("readthedocs-search-panel")
+                .getAttribute("direction"),
+            ).to.equal("up");
+          });
+
+          it("persists the theme chosen in settings", async () => {
+            const element = await render(config);
+            await pick(element, "Settings");
+
+            const select = root(element).querySelector(
+              '.bar-content readthedocs-listbox[label="Theme"]',
+            );
+            select.value = "light";
+            select.dispatchEvent(new Event("change"));
+            await elementUpdated(element);
+
+            const container = root(element).querySelector(".container");
+            expect(container.classList.contains("theme-light")).to.be.true;
+            expect(
+              getComputedStyle(container).getPropertyValue(
+                "--readthedocs-flyout-v2-background-color",
+              ),
+            ).to.contain("252");
+            expect(flyoutV2.FlyoutV2Addon.getLocalStorage().theme).to.equal(
+              "light",
+            );
+          });
+
+          it("resolves the system theme to light or dark", async () => {
+            flyoutV2.FlyoutV2Addon.setLocalStorage({ theme: "system" });
+            const element = await render(config);
+            const expected = window.matchMedia("(prefers-color-scheme: light)")
+              .matches
+              ? "theme-light"
+              : "theme-dark";
+            expect(
+              root(element)
+                .querySelector(".container")
+                .classList.contains(expected),
+            ).to.be.true;
+          });
+
+          it("slides away leaving a line and a pull tab", async () => {
+            const element = await render(config);
+            const container = root(element).querySelector(".container");
+            const settle = () =>
+              container
+                .getAnimations({ subtree: true })
+                .forEach((a) => a.finish());
+
+            element._minimise();
+            await elementUpdated(element);
+            settle();
+            expect(container.classList.contains("collapsed")).to.be.true;
+            // Only a thin line of the bar stays on screen ...
+            const line = container.getBoundingClientRect().bottom;
+            expect(line).to.be.above(0);
+            expect(line).to.be.below(5);
+            // ... and the pull tab below it is a real target.
+            const tab = getComputedStyle(container, "::after");
+            expect(tab.opacity).to.equal("1");
+            expect(tab.pointerEvents).to.equal("auto");
+          });
+
+          it("waits for a resting mouse before coming back", async () => {
+            const element = await render(config);
+            const container = root(element).querySelector(".container");
+            element._minimise();
+            await elementUpdated(element);
+
+            container.dispatchEvent(
+              new PointerEvent("pointerenter", { pointerType: "mouse" }),
+            );
+            container.dispatchEvent(new Event("mouseenter"));
+            await elementUpdated(element);
+            expect(element.collapsed).to.be.true;
+
+            // Passing by: leaving before the delay keeps it hidden.
+            container.dispatchEvent(new Event("mouseleave"));
+            await sleep(250);
+            expect(element.collapsed).to.be.true;
+
+            // Resting on it brings it back.
+            container.dispatchEvent(
+              new PointerEvent("pointerenter", { pointerType: "mouse" }),
+            );
+            container.dispatchEvent(new Event("mouseenter"));
+            await sleep(250);
+            expect(element.collapsed).to.be.false;
+          });
+
+          it("comes back at once on a tap or keyboard focus", async () => {
+            const element = await render(config);
+            const container = root(element).querySelector(".container");
+
+            element._minimise();
+            await elementUpdated(element);
+            container.dispatchEvent(
+              new PointerEvent("pointerenter", { pointerType: "touch" }),
+            );
+            container.dispatchEvent(new Event("mouseenter"));
+            expect(element.collapsed).to.be.false;
+
+            element._minimise();
+            await elementUpdated(element);
+            container.click();
+            expect(element.collapsed).to.be.false;
+
+            element._minimise();
+            await elementUpdated(element);
+            container.dispatchEvent(new Event("focusin"));
+            expect(element.collapsed).to.be.false;
+          });
+
+          it("minimises when asked to hide", async () => {
+            const element = await render(config);
+            document.dispatchEvent(new CustomEvent("readthedocs-flyout-hide"));
+            await elementUpdated(element);
+            expect(
+              root(element)
+                .querySelector(".container")
+                .classList.contains("collapsed"),
+            ).to.be.true;
+          });
+
+          it("stays put with auto-hide off", async () => {
+            flyoutV2.FlyoutV2Addon.setLocalStorage({ autoHide: false });
+            const element = await render(config);
+            element.autoHideDelay = 10;
+            const container = root(element).querySelector(".container");
+            container.dispatchEvent(new Event("mouseleave"));
+            await sleep(40);
+            await elementUpdated(element);
+            expect(container.classList.contains("collapsed")).to.be.false;
+          });
+
+          it("does not stay up for a button that was clicked with the mouse", async () => {
+            const element = await render(withPullRequestNotification(config));
+            await elementUpdated(element);
+            element.autoHideDelay = 10;
+            const bell = root(element).querySelector(".bell");
+            // Open and close the notification: the bell keeps focus.
+            bell.focus({ focusVisible: false });
+            element._closeNotifications();
+            expect(root(element).activeElement).to.equal(bell);
+
+            const container = root(element).querySelector(".container");
+            container.dispatchEvent(new Event("mouseleave"));
+            await sleep(40);
+            await elementUpdated(element);
+            expect(container.classList.contains("collapsed")).to.be.true;
+            bell.blur();
+          });
+
+          it("folds by itself when left alone", async () => {
+            const element = await render(config);
+            element.autoHideDelay = 10;
+            const container = root(element).querySelector(".container");
+            container.dispatchEvent(new Event("mouseleave"));
+            await sleep(40);
+            await elementUpdated(element);
+            expect(container.classList.contains("collapsed")).to.be.true;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

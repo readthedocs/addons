@@ -29,6 +29,9 @@ module.exports = (env, argv) => {
   return {
     entry: {
       "readthedocs-addons": ["./src/init.js"],
+      // The addons v2 preview, only loaded for readers who opted in (see
+      // `src/addons-v2-loader.js`).
+      "readthedocs-addons-v2": ["./src/init-v2.js"],
     },
     output: {
       filename: "[name].js?[fullhash]",

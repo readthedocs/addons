@@ -1,0 +1,673 @@
+/* Flyout v2: a single bar hosting the active addon's UI */
+
+@layer defaults {
+  :root {
+    --readthedocs-flyout-v2-font-family: var(--readthedocs-font-family);
+    --readthedocs-flyout-v2-font-size: calc(
+      var(--readthedocs-font-size) * 0.85
+    );
+    --readthedocs-flyout-v2-line-height: 1.4em;
+    --readthedocs-flyout-v2-row-height: 2.4em;
+    /* Top-center anchors its left edge this far left of the middle and
+     * grows to the right, so the hamburger never moves. Half the width of
+     * the default addon centres it. */
+    --readthedocs-flyout-v2-center-offset: 14em;
+    /* When the bar auto-hides, this much of it stays along the screen
+     * edge as a line, with a pull tab in its middle. */
+    --readthedocs-flyout-v2-handle-size: 3px;
+    /* Gap between the bar and the screen edges it does not sit on. */
+    --readthedocs-flyout-v2-edge-offset: 1em;
+    /* Gap between the bar and the cards that drop out of it. */
+    --readthedocs-flyout-v2-overlay-gap: 0.4em;
+
+    --readthedocs-flyout-v2-color: rgb(220, 220, 220);
+    --readthedocs-flyout-v2-muted-color: rgb(150, 150, 150);
+    --readthedocs-flyout-v2-background-color: rgb(39, 39, 37);
+    --readthedocs-flyout-v2-active-color: #27ae60;
+    --readthedocs-flyout-v2-hover-background-color: rgba(255, 255, 255, 0.08);
+    --readthedocs-flyout-v2-field-background-color: rgba(255, 255, 255, 0.1);
+    --readthedocs-flyout-v2-item-link-color: rgb(252, 252, 252);
+    --readthedocs-flyout-v2-divider-color: #413d3d;
+    /* The line left along the edge while the bar is hidden. */
+    --readthedocs-flyout-v2-handle-color: var(
+      --readthedocs-flyout-v2-background-color
+    );
+  }
+}
+
+/* ---- Themes ----
+ * The variables above are the dark theme and the default. "system" is
+ * resolved to one of the two by the element. */
+
+.container.theme-light {
+  --readthedocs-flyout-v2-color: rgb(64, 64, 64);
+  --readthedocs-flyout-v2-muted-color: rgb(110, 110, 110);
+  --readthedocs-flyout-v2-background-color: rgb(252, 252, 252);
+  --readthedocs-flyout-v2-active-color: #1a7f45;
+  --readthedocs-flyout-v2-hover-background-color: rgba(0, 0, 0, 0.06);
+  --readthedocs-flyout-v2-field-background-color: rgba(0, 0, 0, 0.06);
+  --readthedocs-flyout-v2-item-link-color: rgb(24, 24, 24);
+  --readthedocs-flyout-v2-divider-color: rgb(224, 224, 224);
+  /* The bar's own white would vanish against a white page. */
+  --readthedocs-flyout-v2-handle-color: rgb(190, 190, 190);
+  color-scheme: light;
+}
+
+/* The logo mark is white; flip it on light backgrounds. */
+.container.theme-light .bar-branding img {
+  filter: invert(1);
+}
+
+/* ---- Bar ---- */
+
+.container {
+  position: fixed;
+  z-index: 3000;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25em;
+  padding-right: 0.5em;
+  max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
+  font-family: var(--readthedocs-flyout-v2-font-family);
+  font-size: var(--readthedocs-flyout-v2-font-size);
+  line-height: var(--readthedocs-flyout-v2-line-height);
+  color: var(--readthedocs-flyout-v2-color);
+  background-color: var(--readthedocs-flyout-v2-background-color);
+  /* Native scrollbars, selects and their dropdowns follow the bar's
+   * theme instead of the page's. Inherited into every panel. */
+  color-scheme: dark;
+  /* Ticked checkboxes (Auto-hide, search filters, Show diff) in the bar's
+   * green. Inherited like color-scheme. */
+  accent-color: var(--readthedocs-flyout-v2-active-color);
+  border-radius: 0 0 0.5em 0.5em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--readthedocs-flyout-v2-divider-color);
+  border-top: none;
+  transform: translateY(var(--readthedocs-flyout-v2-ty, 0));
+  transition:
+    transform 0.25s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.container.top-center {
+  top: 0;
+  left: calc(50% - var(--readthedocs-flyout-v2-center-offset));
+  max-width: calc(
+    50vw + var(--readthedocs-flyout-v2-center-offset) -
+      var(--readthedocs-flyout-v2-edge-offset)
+  );
+}
+
+.container.top-left {
+  top: 0;
+  left: var(--readthedocs-flyout-v2-edge-offset);
+}
+
+.container.top-right {
+  top: 0;
+  right: var(--readthedocs-flyout-v2-edge-offset);
+}
+
+/* Anchored to the right: the hamburger sits at the fixed edge and the
+ * content grows to the left, so its placement never changes either. */
+.container.top-right,
+.container.bottom-right {
+  flex-direction: row-reverse;
+  padding-right: 0;
+  padding-left: 0.5em;
+}
+
+.container.top-right .hamburger-dropdown,
+.container.bottom-right .hamburger-dropdown {
+  left: auto;
+  right: -1px;
+}
+
+.container.bottom-left,
+.container.bottom-right {
+  bottom: var(--readthedocs-flyout-v2-edge-offset);
+  border-radius: 0.5em;
+  border-top: 1px solid var(--readthedocs-flyout-v2-divider-color);
+}
+
+.container.bottom-left {
+  left: var(--readthedocs-flyout-v2-edge-offset);
+}
+
+.container.bottom-right {
+  right: var(--readthedocs-flyout-v2-edge-offset);
+}
+
+/* Narrow screens: every position hugs the anchored side and may use the
+ * whole width; content that still does not fit scrolls sideways. */
+@media (max-width: 600px) {
+  .container {
+    --readthedocs-flyout-v2-edge-offset: 0.5em;
+  }
+
+  .container.top-center {
+    left: var(--readthedocs-flyout-v2-edge-offset);
+    max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
+  }
+}
+
+/* ---- Auto-hide ----
+ * The bar slides out of view, leaving a thin line along the screen edge and
+ * a pull tab in its middle. Hovering (after a short rest), tapping or
+ * tabbing into it brings the bar back. The slide away waits a moment so the
+ * bar does not vanish the instant the pointer leaves it. */
+
+.container.collapsed {
+  --readthedocs-flyout-v2-ty: calc(
+    -100% + var(--readthedocs-flyout-v2-handle-size)
+  );
+  transition-delay: 0.5s;
+}
+
+.container.collapsed.bottom-left,
+.container.collapsed.bottom-right {
+  --readthedocs-flyout-v2-ty: calc(
+    100% + var(--readthedocs-flyout-v2-edge-offset) -
+      var(--readthedocs-flyout-v2-handle-size)
+  );
+}
+
+/* While hidden: no shadow under the line, and the line takes the handle
+ * colour. */
+.container.collapsed:not(:hover):not(:focus-within) {
+  box-shadow: inset 0 calc(-1 * var(--readthedocs-flyout-v2-handle-size)) 0
+    var(--readthedocs-flyout-v2-handle-color);
+}
+
+.container.collapsed.bottom-left:not(:hover):not(:focus-within),
+.container.collapsed.bottom-right:not(:hover):not(:focus-within) {
+  box-shadow: inset 0 var(--readthedocs-flyout-v2-handle-size) 0
+    var(--readthedocs-flyout-v2-handle-color);
+}
+
+/* A mouse has to rest on the handle briefly (REVEAL_DELAY in the JS), so
+ * passing over the top edge on the way to the browser's tabs does not pull
+ * the bar down. Keyboard focus brings it back at once. */
+.container.collapsed:hover {
+  --readthedocs-flyout-v2-ty: 0;
+  transition-delay: 0.15s;
+}
+
+.container.collapsed:focus-within {
+  --readthedocs-flyout-v2-ty: 0;
+  transition-delay: 0s;
+}
+
+/* While hidden, the contents fade out so only the line and the tab show. */
+.container > * {
+  transition: opacity 0.25s ease;
+}
+
+.container.collapsed > * {
+  opacity: 0;
+  transition-delay: 0.5s;
+}
+
+.container.collapsed:hover > *,
+.container.collapsed:focus-within > * {
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* The pull tab: about 24px tall with the line, a comfortable touch target,
+ * with a grip mark so it reads as something to pull. */
+.container::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  box-sizing: border-box;
+  width: 4.4em;
+  height: 1.55em;
+  transform: translateX(-50%);
+  background-color: var(--readthedocs-flyout-v2-background-color);
+  background-image: linear-gradient(
+    var(--readthedocs-flyout-v2-muted-color),
+    var(--readthedocs-flyout-v2-muted-color)
+  );
+  background-size: 1.8em 3px;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 1px solid var(--readthedocs-flyout-v2-divider-color);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.container.top-center::after,
+.container.top-left::after,
+.container.top-right::after {
+  top: 100%;
+  border-top: none;
+  border-radius: 0 0 0.6em 0.6em;
+}
+
+.container.bottom-left::after,
+.container.bottom-right::after {
+  bottom: 100%;
+  border-bottom: none;
+  border-radius: 0.6em 0.6em 0 0;
+}
+
+.container.collapsed::after {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0.5s;
+}
+
+.container.collapsed:hover::after,
+.container.collapsed:focus-within::after {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+/* An invisible strip along the edge, the width of the bar, so the mouse
+ * finds the handle anywhere along the line: the screen edge stops the
+ * pointer, which makes it an easy target. */
+.container::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  pointer-events: none;
+}
+
+.container.top-center::before,
+.container.top-left::before,
+.container.top-right::before {
+  top: 100%;
+}
+
+.container.bottom-left::before,
+.container.bottom-right::before {
+  bottom: 100%;
+}
+
+.container.collapsed::before {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container,
+  .container > * {
+    transition: none;
+  }
+
+  .hamburger-dropdown,
+  .bell-dropdown {
+    animation: none;
+  }
+}
+
+/* ---- Overlays ----
+ * The addon list, the notification and the search results are all cards
+ * detached from the bar by the same gap, and fade in the same way. */
+
+@keyframes readthedocs-flyout-v2-overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--readthedocs-flyout-v2-overlay-shift));
+  }
+}
+
+.hamburger-dropdown,
+.bell-dropdown {
+  --readthedocs-flyout-v2-overlay-shift: -0.3em;
+  position: absolute;
+  top: calc(100% + var(--readthedocs-flyout-v2-overlay-gap));
+  background-color: var(--readthedocs-flyout-v2-background-color);
+  border: 1px solid var(--readthedocs-flyout-v2-divider-color);
+  border-radius: 0.5em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  animation: readthedocs-flyout-v2-overlay-in 0.15s ease-out;
+}
+
+/* At the bottom of the screen they open upward instead. */
+.container.bottom-left .hamburger-dropdown,
+.container.bottom-right .hamburger-dropdown,
+.container.bottom-left .bell-dropdown,
+.container.bottom-right .bell-dropdown {
+  --readthedocs-flyout-v2-overlay-shift: 0.3em;
+  top: auto;
+  bottom: calc(100% + var(--readthedocs-flyout-v2-overlay-gap));
+}
+
+/* ---- Notifications bell ---- */
+
+.bell-wrap {
+  flex-shrink: 0;
+}
+
+.bell-wrap[hidden] {
+  display: none;
+}
+
+.bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: var(--readthedocs-flyout-v2-row-height);
+  padding: 0 0.3em;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--readthedocs-flyout-v2-muted-color);
+}
+
+.bell:hover,
+.bell-wrap.open .bell {
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.bell svg {
+  height: 1em;
+  width: 1em;
+}
+
+/* Unread dot while the dropdown is folded away. */
+.bell-wrap:not(.open) .bell::after {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  right: 0.1em;
+  width: 0.4em;
+  height: 0.4em;
+  border-radius: 50%;
+  background-color: var(--readthedocs-flyout-v2-active-color);
+}
+
+/* Positioned against the bar, not the bell: it starts at the edge the bar
+ * is anchored to and grows the same way the bar does, so it stays on
+ * screen wherever the bell ends up. */
+.bell-dropdown {
+  display: none;
+  left: -1px;
+  z-index: 1;
+  box-sizing: border-box;
+  /* Exactly as wide as the bar, so the two read as one unit. */
+  width: calc(100% + 2px);
+}
+
+.bell-wrap.open .bell-dropdown {
+  display: block;
+}
+
+/* "A newer build is available", above any other notification. */
+.build-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75em;
+  padding: 0.5em 0.75em 0.6em 0.6em;
+  font-size: 0.95em;
+  line-height: 1.35em;
+}
+
+.build-notice + readthedocs-notification-panel {
+  display: block;
+  border-top: 1px solid var(--readthedocs-flyout-v2-divider-color);
+}
+
+.build-notice > svg {
+  grid-row: 1 / span 2;
+  width: 1.2em;
+  height: 1.4em;
+  margin-top: 0.15em;
+  color: var(--readthedocs-flyout-v2-active-color);
+}
+
+.build-notice > .title {
+  font-weight: 600;
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.build-notice > .content {
+  color: var(--readthedocs-flyout-v2-muted-color);
+}
+
+.build-notice a {
+  color: var(--readthedocs-flyout-v2-active-color);
+  text-decoration: none;
+}
+
+.build-notice a:hover {
+  text-decoration: underline;
+}
+
+.build-notice .refresh {
+  display: block;
+  margin-top: 0.5em;
+  padding: 0.3em 0.8em;
+  border: 0;
+  border-radius: 0.25em;
+  background-color: var(--readthedocs-flyout-v2-active-color);
+  color: var(--readthedocs-flyout-v2-background-color);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.build-notice .refresh:hover {
+  filter: brightness(1.1);
+}
+
+.build-notice .refresh:focus-visible {
+  outline: 2px solid var(--readthedocs-flyout-v2-item-link-color);
+  outline-offset: 2px;
+}
+
+.container.top-right .bell-dropdown,
+.container.bottom-right .bell-dropdown {
+  left: auto;
+  right: -1px;
+}
+
+/* ---- Bar buttons ---- */
+
+.bar-button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: var(--readthedocs-flyout-v2-row-height);
+  padding: 0 0.3em;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--readthedocs-flyout-v2-muted-color);
+}
+
+.bar-button:hover {
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.bar-button svg {
+  height: 1em;
+  width: 1em;
+}
+
+/* ---- Hamburger ---- */
+
+.hamburger {
+  flex-shrink: 0;
+}
+
+.hamburger-trigger {
+  background: none;
+  border: none;
+  cursor: pointer;
+  height: var(--readthedocs-flyout-v2-row-height);
+  padding: 0 0.6em;
+  color: var(--readthedocs-flyout-v2-muted-color);
+  display: flex;
+  align-items: center;
+}
+
+.hamburger-trigger:hover,
+.hamburger.open .hamburger-trigger {
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.hamburger-trigger svg {
+  height: 1em;
+  width: 1em;
+}
+
+.hamburger-dropdown {
+  display: none;
+  left: -1px;
+  flex-direction: column;
+  gap: 0.1em;
+  padding: 0.25em;
+  /* Above the notification and search overlays. */
+  z-index: 2;
+}
+
+.hamburger.open .hamburger-dropdown {
+  display: flex;
+}
+
+.hamburger-dropdown button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 0.6em 0.4em 0.4em;
+  border-radius: 0.25em;
+  color: var(--readthedocs-flyout-v2-muted-color);
+  font-size: inherit;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.hamburger-dropdown button:hover {
+  background-color: var(--readthedocs-flyout-v2-hover-background-color);
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.hamburger-dropdown button.active {
+  color: var(--readthedocs-flyout-v2-active-color);
+}
+
+.hamburger-dropdown button svg {
+  height: 1em;
+  width: 1em;
+}
+
+/* ---- Bar content ---- */
+
+.bar-content {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: var(--readthedocs-flyout-v2-row-height);
+  min-width: 0;
+}
+
+/* Too wide for the screen: scroll sideways rather than spill over the
+ * bell. The search card is positioned against the bar itself, so it is
+ * not clipped by this. */
+.bar-content {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+/* While the width animates between two addons. */
+.container.resizing {
+  overflow: hidden;
+}
+
+.bar-branding {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: var(--readthedocs-flyout-v2-row-height);
+  padding: 0 0.3em;
+  opacity: 0.85;
+}
+
+.bar-branding:hover {
+  opacity: 1;
+}
+
+/* The mark has fine detail (page outline, text lines) that smudges much
+ * below 1.4em, so it is drawn a little larger than the 1em icons. */
+.bar-branding img {
+  height: 1.4em;
+  width: auto;
+}
+
+/* ---- Settings ---- */
+
+.bar-field {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--readthedocs-flyout-v2-muted-color);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bar-field input {
+  margin: 0;
+}
+
+.bar-links {
+  display: flex;
+  align-items: center;
+  gap: 0.1em;
+  padding-left: 0.4em;
+  border-left: 1px solid var(--readthedocs-flyout-v2-divider-color);
+}
+
+.bar-links a {
+  display: flex;
+  padding: 0.5em;
+  border-radius: 0.25em;
+  color: var(--readthedocs-flyout-v2-muted-color);
+}
+
+.bar-links a:hover {
+  background-color: var(--readthedocs-flyout-v2-hover-background-color);
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.bar-links svg {
+  height: 0.9em;
+  width: 0.9em;
+}
+
+/* Icon link, e.g. the × that switches back to the classic flyout. */
+.bar-link {
+  display: flex;
+  margin-left: 0.25em;
+  padding: 0.5em;
+  border-radius: 0.25em;
+  color: var(--readthedocs-flyout-v2-muted-color);
+}
+
+.bar-link:hover {
+  background-color: var(--readthedocs-flyout-v2-hover-background-color);
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.bar-link svg {
+  height: 0.9em;
+  width: 0.9em;
+}

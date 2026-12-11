@@ -65,6 +65,18 @@ We maintain a list of examples to check our JavaScript client is working correct
 * `Zensical <https://test-builds.readthedocs.io/en/zensical/>`_
 
 
+Flyout v2 preview
+-----------------
+
+A redesigned flyout that hosts the other addons in a single bar is shipped
+as a separate preview bundle while it is being developed (see `#574
+<https://github.com/readthedocs/addons/issues/574>`_). Append
+``?readthedocs-flyout-v2=true`` to any page to try it: the regular addons then
+load ``readthedocs-addons-v2.js`` instead of running themselves. The choice is
+remembered in a cookie while you browse that site;
+``?readthedocs-flyout-v2=false``, or the × under *Settings* in the bar,
+switches back. Readers who never opt in only ever run the regular addons.
+
 Contents
 --------
 
