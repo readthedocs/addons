@@ -115,13 +115,34 @@
   color: var(--readthedocs-filetreediff-panel-chunks-color);
 }
 
+/* The documentation link: a quiet icon button like the bar's others. */
 :host > div > div > a {
-  width: var(--readthedocs-filetreediff-panel-icon-width);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -0.35em;
+  border-radius: 0.25em;
+  color: var(--readthedocs-flyout-v2-muted-color, rgb(150, 150, 150));
+}
+
+:host > div > div > a:hover {
+  background-color: var(
+    --readthedocs-flyout-v2-hover-background-color,
+    rgba(255, 255, 255, 0.08)
+  );
   color: var(--readthedocs-filetreediff-panel-color);
+}
+
+:host > div > div > a svg {
+  height: 0.85em;
 }
 
 :host > div > div > a.version {
   width: auto;
+  height: auto;
+  margin-left: 0;
   text-decoration: none;
   color: var(--readthedocs-filetreediff-panel-chunks-color);
 }

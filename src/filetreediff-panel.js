@@ -1,3 +1,5 @@
+import { library, icon } from "@fortawesome/fontawesome-svg-core";
+import { faQuestion } from "@fortawesome/free-solid-svg-icons";
 import { html, nothing } from "lit";
 import { default as objectPath } from "object-path";
 
@@ -40,6 +42,11 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     super();
     this.fileFilter = "";
     this.baseVersion = null;
+
+    // The link to the visual diff documentation. A plain glyph like the
+    // bar's other icons, instead of the standalone bar's filled disc.
+    library.add(faQuestion);
+    this.iconCircleInfo = icon(faQuestion, { classes: ["icon"] });
   }
 
   connectedCallback() {

@@ -54,6 +54,10 @@ replaced.
   notification bell sits before it, never outside it.
 - **No "Addons docs" link.** It was added for parity with the classic footer
   and removed as a hack.
+- **The documentation link in Changed files must not look dated.** The
+  classic bar's bright filled ⓘ was replaced with a quiet "?" in the style of
+  the bar's other icons. (This was first misread as a complaint about the
+  logo; the logo is fine.)
 - **No explicit fold/minimise button.** It was tried at two positions and
   removed as weird. The bar folds by itself (see below).
 
@@ -127,10 +131,6 @@ These were judgment calls made to fill gaps. They are fair game to change.
 
 ## Open questions waiting on Eric
 
-- **The logo "looks outdated".** The artwork is identical to the wordmark on
-  about.readthedocs.com, so the complaint is probably about rendering (small
-  and faint). Options offered: larger and full strength, the two-tone style
-  of the site's app icon, or dropping it. No answer yet.
 - **Saving settings on the parent domain.** Possible for pull request
   previews, because `readthedocs.build` is not on the Public Suffix List, by
   mirroring settings into a cookie. Not possible for `readthedocs.io` or
