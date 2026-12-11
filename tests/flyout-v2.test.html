@@ -329,7 +329,9 @@
             const element = await render(config);
             expect(element._buildWatcher._running).to.be.false;
 
+            // The page is a pull request preview that came from build 1.
             config.builds = { current: { id: 1, urls: {} } };
+            config.versions.current.type = "external";
             element.loadConfig(config);
             expect(element._buildWatcher._running).to.be.true;
             expect(element._buildWatcher.buildId).to.equal(1);

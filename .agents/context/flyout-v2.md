@@ -122,11 +122,15 @@ replaced.
   bar was called busted. It is now a card detached from the bar, exactly as
   wide as the bar, with the notification filling it (review feedback).
 
-- **Tell the reader when the page is out of date.** The bar polls the Addons
-  API for a build newer than the one that produced the page and shows
-  "Refresh this page" under the bell. It must poll often while a build is
-  running and seldom when none is (Eric's words: "frequently when there's an
-  active build and less frequently when there's no active build").
+- **Tell the reader when the page is out of date.** The bar polls for a
+  build newer than the one that produced the page and shows "Refresh this
+  page" under the bell. It must poll often while a build is running and
+  seldom when none is (Eric's words: "frequently when there's an active
+  build and less frequently when there's no active build").
+- **Use the existing build API, not a new Addons API field** ("Can we use
+  the existing build API?" then "Let's do it"). The watcher calls API v3's
+  builds-of-a-version endpoint through the docs domain. Eric accepted the
+  recommendation to start with pull request previews only.
 
 ### Motion and layout
 
@@ -169,10 +173,12 @@ These were judgment calls made to fill gaps. They are fair game to change.
   Settings is never the remembered view.
 - The notification opens by itself once per browser session for 8 seconds;
   afterwards only the bell's dot shows.
-- The build watcher (`src/build-watcher.js`) polls every 15 seconds while a
-  build is running and every 5 minutes otherwise, never from a hidden tab,
-  and stops once it has found a newer build. It compares `builds.current.id`.
-  The new-build notice stays open until the reader clicks away.
+- The build watcher (`src/build-watcher.js`) asks once on load, then every
+  15 seconds while a build is running and every 5 minutes otherwise, never
+  from a hidden tab, and stops once it has found a newer build. It asks for
+  three builds with `?fields=id,state,success,urls` (533 bytes instead of
+  6 KB), so a good build behind a newer failed one is still found. The
+  new-build notice stays open until the reader clicks away.
 - Escape closes what is open, then clears the search box. It never switches
   view.
 - Outside the main view a search button jumps back to the search box.
@@ -191,17 +197,14 @@ These were judgment calls made to fill gaps. They are fair game to change.
 
 ## Known gaps
 
-- **The fast polling rate has no signal to act on yet.** The Addons API only
-  sends `builds.current` (the build behind the page). The watcher reads a
-  running build from `builds.latest.state.code`, a field the backend does not
-  send. Until it does, every page polls at the 5 minute rate. The field name
-  is one constant, `LATEST_BUILD_PATH`.
-- The Addons API response is cached by the browser for 20 minutes
-  (`max-age=1200`), so the watcher fetches with `cache: "no-store"` and
-  relies on the CDN copy being replaced when a build finishes. That purge
-  has not been confirmed.
-- Every open, visible tab polls. Nobody has sized that load for a full
-  rollout; restricting it to pull request builds is the obvious lever.
+- **The build watcher is dormant until the backend proxies API v3 builds on
+  docs domains** at `/_/api/v3/projects/<project>/versions/<version>/builds/`
+  (as it does for search). Today that path is a 404, and the app domain
+  sends no CORS header. A 10 to 15 second CDN cache on the proxy keeps the
+  load to one origin request per version per window.
+- The watcher only runs on pull request previews (`WATCHED_VERSION_TYPES`).
+- In development it reads `public/_/readthedocs-builds.json`; raise the id
+  there to see the notice.
 - The list box shows its list with the Popover API (so the bar's sideways
   scrolling cannot clip it). Browsers without it get a button that opens
   nothing; there is no fallback.
@@ -227,7 +230,7 @@ These were judgment calls made to fill gaps. They are fair game to change.
 | `src/search-panel.js`, `.css`                                                                                                         | The always-visible search box. Its results card is positioned against the bar, not the panel.        |
 | `src/filetreediff-panel.js`, `.css`                                                                                                   | Subclass of `FileTreeDiffElement`; swaps in list boxes for the base version and the files via hooks. |
 | `src/listbox.js`, `.css`                                                                                                              | The dropdown used everywhere in the bar. Tells the bar when it opens so the bar stays put.           |
-| `src/build-watcher.js`                                                                                                                | Polls the Addons API for a newer build. No UI; the bar renders the notice under the bell.            |
+| `src/build-watcher.js`                                                                                                                | Polls API v3 for a newer build. No UI; the bar renders the notice under the bell.                    |
 | `src/notification-panel.js`, `.css`                                                                                                   | Subclass of `NotificationElement`; the bar decides when it shows.                                    |
 | `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                        | Small hooks added for the panels. Classic behaviour is unchanged.                                    |
 | `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                            | The opt-in check and hand-off, and the two bundles' entry points.                                    |
