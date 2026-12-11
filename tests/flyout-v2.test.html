@@ -522,6 +522,8 @@
             expect(container.classList.contains("collapsed")).to.be.true;
             expect(getComputedStyle(pill).display).to.not.equal("none");
             expect(pill.textContent.trim()).to.equal("latest");
+            expect(pill.querySelector(".pill-version svg.fa-code-branch")).to
+              .exist;
             expect(
               getComputedStyle(root(element).querySelector(".bar-content"))
                 .display,

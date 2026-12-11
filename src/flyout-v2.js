@@ -4,6 +4,7 @@ import {
   faArrowUpRightFromSquare,
   faBars,
   faBell,
+  faCodeBranch,
   faFileLines,
   faGear,
   faHammer,
@@ -115,6 +116,7 @@ export class FlyoutV2Element extends LitElement {
     library.add(faArrowUpRightFromSquare);
     library.add(faBars);
     library.add(faBell);
+    library.add(faCodeBranch);
     library.add(faFileLines);
     library.add(faGear);
     library.add(faHammer);
@@ -124,6 +126,7 @@ export class FlyoutV2Element extends LitElement {
 
     this.iconBars = icon(faBars, { classes: ["icon"] });
     this.iconBell = icon(faBell, { classes: ["icon"] });
+    this.iconCodeBranch = icon(faCodeBranch, { classes: ["icon"] });
     this.iconExternalLink = icon(faArrowUpRightFromSquare, {
       classes: ["icon"],
     });
@@ -523,7 +526,8 @@ export class FlyoutV2Element extends LitElement {
     `;
   }
 
-  // What a folded bar shrinks to: a tab with the logo and the version.
+  // What a folded bar shrinks to: a tab with the logo and the version,
+  // marked with the same branch icon as the classic flyout.
   renderPill() {
     return html`
       <button
@@ -533,9 +537,15 @@ export class FlyoutV2Element extends LitElement {
         aria-label="Show documentation tools"
       >
         <img src="${READTHEDOCS_LOGO}" alt="" />
-        <span
-          >${this._hasVersions ? this.config.versions.current.slug : "Docs"}</span
-        >
+        ${
+          this._hasVersions
+            ? html`<span class="pill-version"
+                >${this.iconCodeBranch.node[0]}${
+                  this.config.versions.current.slug
+                }</span
+              >`
+            : html`<span>Docs</span>`
+        }
         ${this.hasNotification ? html`<i class="pill-dot"></i>` : nothing}
       </button>
     `;

@@ -58,6 +58,8 @@ replaced.
   classic bar's bright filled ⓘ was replaced with a quiet "?" in the style of
   the bar's other icons. (This was first misread as a complaint about the
   logo; the logo is fine.)
+- **The folded tab shows the version with the branch icon** (review feedback), the
+  same icon the classic flyout puts next to the version.
 - **No explicit fold/minimise button.** It was tried at two positions and
   removed as weird. The bar folds by itself (see below).
 
