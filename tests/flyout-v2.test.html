@@ -307,6 +307,18 @@
             expect(wrap().hidden).to.be.false;
             expect(wrap().classList.contains("open")).to.be.true;
 
+            // The notification fills a card exactly as wide as the bar.
+            const bar = root(element)
+              .querySelector(".container")
+              .getBoundingClientRect();
+            const card = root(element)
+              .querySelector(".bell-dropdown")
+              .getBoundingClientRect();
+            expect(card.width).to.equal(bar.width);
+            expect(panel.getBoundingClientRect().width).to.equal(
+              card.width - 2,
+            );
+
             // The bell folds it away and brings it back.
             root(element).querySelector(".bell").click();
             await elementUpdated(element);

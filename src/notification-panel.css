@@ -3,7 +3,6 @@
 /* Derived on the host so they follow the bar's theme. */
 :host {
   display: block;
-  max-width: 40em;
   --readthedocs-notification-panel-color: var(
     --readthedocs-flyout-v2-color,
     rgb(220, 220, 220)

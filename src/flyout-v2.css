@@ -153,9 +153,9 @@
 }
 
 .pill img {
-  height: 1.15em;
+  height: 1.4em;
   width: auto;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 .pill-version {
@@ -286,13 +286,8 @@
   left: -1px;
   z-index: 1;
   box-sizing: border-box;
-  /* As wide as the bar when it fits, so the two read as one unit. */
-  min-width: calc(100% + 2px);
-  width: max-content;
-  max-width: min(
-    40em,
-    calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset))
-  );
+  /* Exactly as wide as the bar, so the two read as one unit. */
+  width: calc(100% + 2px);
 }
 
 .bell-wrap.open .bell-dropdown {
@@ -454,15 +449,17 @@
   min-width: 24px;
   height: var(--readthedocs-flyout-v2-row-height);
   padding: 0 0.3em;
-  opacity: 0.55;
+  opacity: 0.85;
 }
 
 .bar-branding:hover {
   opacity: 1;
 }
 
+/* The mark has fine detail (page outline, text lines) that smudges much
+ * below 1.4em, so it is drawn a little larger than the 1em icons. */
 .bar-branding img {
-  height: 1.1em;
+  height: 1.4em;
   width: auto;
 }
 

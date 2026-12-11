@@ -51,7 +51,9 @@ replaced.
 - **Hide the version selector when there is only one version.**
 - **The Read the Docs mark is not a button, toggle or big wordmark.** It is a
   small mark that links out, and it is the last thing in the bar. The
-  notification bell sits before it, never outside it.
+  notification bell sits before it, never outside it. Review feedback found
+  it looked smudged: its detail does not survive below about 1.4em, so it
+  is drawn at 1.4em and 85% opacity, a little larger than the 1em icons.
 - **No "Addons docs" link.** It was added for parity with the classic footer
   and removed as a hack.
 - **The documentation link in Changed files must not look dated.** The
@@ -84,7 +86,8 @@ replaced.
 - **The notification lives inside the bell**, as a dropdown. A version that
   showed it permanently under the bar was rejected ("it's just always
   showing"), and a later version that looked like a second box stuck to the
-  bar was called busted. It is now a card detached from the bar.
+  bar was called busted. It is now a card detached from the bar, exactly as
+  wide as the bar, with the notification filling it (review feedback).
 
 ### Motion and layout
 
