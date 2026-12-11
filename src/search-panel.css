@@ -3,7 +3,7 @@
 /* Derived on the host so they follow the bar's theme. */
 :host {
   display: block;
-  min-width: min(22em, calc(100vw - 9em));
+  min-width: min(18em, calc(100vw - 16em));
   --readthedocs-search-panel-color: var(
     --readthedocs-flyout-v2-item-link-color,
     rgb(252, 252, 252)
@@ -121,6 +121,16 @@ form input::placeholder {
 
 .filters input {
   margin: 0;
+}
+
+/* The search box is always on screen, so its card (results or recent
+ * searches) only shows while the reader is in it. */
+:host(:not(:focus-within)) .results {
+  display: none;
+}
+
+.results:focus {
+  outline: none;
 }
 
 /* Results overlay the page instead of growing the bar. No ancestor in

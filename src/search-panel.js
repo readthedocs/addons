@@ -26,8 +26,9 @@ const SYNTAX_DOCS_URL =
 /**
  * Search UI hosted inside the flyout v2 bar.
  *
- * Same features as the search modal (filters, recent searches, Up/Down
- * navigation, external project badges) rendered inline under the input.
+ * Always on screen in the bar's main view. Same features as the search
+ * modal (filters, recent searches, Up/Down navigation, external project
+ * badges), with the results in a card under the input.
  * Recent searches share the modal's localStorage entry, so switching between
  * the two UIs keeps the history.
  */
@@ -108,7 +109,7 @@ export class SearchPanelElement extends LitElement {
         ${
           content === nothing
             ? nothing
-            : html`<div class="results">
+            : html`<div class="results" tabindex="-1">
                 ${this.renderFilters()}
                 <div class="hits">${content}</div>
               </div>`
@@ -239,12 +240,22 @@ export class SearchPanelElement extends LitElement {
     `;
   }
 
-  firstUpdated() {
-    this.focusInput();
-  }
-
   focusInput() {
     this.renderRoot.querySelector("input[type=search]")?.focus();
+  }
+
+  /** Empties the box and closes the results. */
+  clear() {
+    const input = this.renderRoot.querySelector("input[type=search]");
+    if (input) {
+      input.value = "";
+    }
+    this.currentQueryRequest?.cancel();
+    this.query = "";
+    this.results = null;
+    this.inputIcon = this._iconMagnifier;
+    // The card only shows while the box has focus.
+    this.shadowRoot.activeElement?.blur();
   }
 
   // ---- Keyboard ----

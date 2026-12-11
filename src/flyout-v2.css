@@ -8,8 +8,6 @@
     );
     --readthedocs-flyout-v2-line-height: 1.4em;
     --readthedocs-flyout-v2-row-height: 2.4em;
-    /* How much of the bar stays visible as a handle when it auto-hides. */
-    --readthedocs-flyout-v2-handle-size: 0.6em;
     /* Top-center anchors its left edge this far left of the middle and
      * grows to the right, so the hamburger never moves. Half the width of
      * the default addon centres it. */
@@ -70,14 +68,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   border: 1px solid var(--readthedocs-flyout-v2-divider-color);
   border-top: none;
-  --readthedocs-flyout-v2-tx: 0;
-  --readthedocs-flyout-v2-ty: 0;
-  transform: translate(
-    var(--readthedocs-flyout-v2-tx),
-    var(--readthedocs-flyout-v2-ty)
-  );
   transition:
-    transform 0.25s ease,
     background-color 0.2s ease,
     color 0.2s ease,
     border-color 0.2s ease;
@@ -143,62 +134,69 @@
     left: var(--readthedocs-flyout-v2-edge-offset);
     max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
   }
+
+  /* The main view cannot scroll (its results card would be clipped), so
+   * its pieces shrink instead: short selectors, and the search box takes
+   * what is left. */
+  .panel-menu {
+    flex: 1 1 auto;
+  }
+
+  .panel-menu .bar-select {
+    max-width: 4.6em;
+  }
+
+  .panel-menu readthedocs-search-panel {
+    flex: 1 1 0;
+    min-width: 4em;
+  }
 }
 
-/* ---- Auto-hide ----
- * The bar slides out of view leaving a handle; hovering or focusing the
- * handle slides it back. The collapse is delayed slightly so the bar does
- * not vanish the instant the pointer leaves it. */
+/* ---- Minimised ----
+ * The bar shrinks to a pill showing the current version; clicking it
+ * brings the bar back. */
+
+.pill {
+  display: none;
+  align-items: center;
+  gap: 0.5em;
+  height: var(--readthedocs-flyout-v2-row-height);
+  padding: 0 0.8em 0 0.7em;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: var(--readthedocs-flyout-v2-color);
+  white-space: nowrap;
+}
+
+.pill:hover {
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.pill svg {
+  height: 1em;
+  width: 1em;
+  color: var(--readthedocs-flyout-v2-muted-color);
+}
+
+.pill-dot {
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background-color: var(--readthedocs-flyout-v2-active-color);
+}
 
 .container.collapsed {
-  --readthedocs-flyout-v2-ty: calc(
-    -100% + var(--readthedocs-flyout-v2-handle-size)
-  );
-  transition-delay: 0.5s;
+  padding: 0;
 }
 
-.container.collapsed.bottom-left,
-.container.collapsed.bottom-right {
-  --readthedocs-flyout-v2-ty: calc(
-    100% + var(--readthedocs-flyout-v2-edge-offset) -
-      var(--readthedocs-flyout-v2-handle-size)
-  );
+.container.collapsed > :not(.pill) {
+  display: none;
 }
 
-.container.collapsed:hover,
-.container.collapsed:focus-within {
-  --readthedocs-flyout-v2-ty: 0;
-  transition-delay: 0s;
-}
-
-/* Grip mark on the handle edge so the collapsed bar reads as pullable. */
-.container::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  width: 2em;
-  height: 3px;
-  border-radius: 2px;
-  background-color: var(--readthedocs-flyout-v2-muted-color);
-  opacity: 0;
-  transform: translateX(-50%);
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-}
-
-.container.collapsed::after {
-  opacity: 0.6;
-}
-
-.container.top-center::after,
-.container.top-left::after,
-.container.top-right::after {
-  bottom: 2px;
-}
-
-.container.bottom-left::after,
-.container.bottom-right::after {
-  top: 2px;
+.container.collapsed > .pill {
+  display: flex;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -259,6 +257,8 @@
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: 24px;
   height: var(--readthedocs-flyout-v2-row-height);
   padding: 0 0.3em;
   border: none;
@@ -316,6 +316,31 @@
   right: -1px;
 }
 
+/* ---- Bar buttons ---- */
+
+.bar-button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: var(--readthedocs-flyout-v2-row-height);
+  padding: 0 0.3em;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--readthedocs-flyout-v2-muted-color);
+}
+
+.bar-button:hover {
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.bar-button svg {
+  height: 1em;
+  width: 1em;
+}
+
 /* ---- Hamburger ---- */
 
 .hamburger {
@@ -353,27 +378,7 @@
   z-index: 2;
 }
 
-/* The gap must not drop the hover that keeps the list open. The bridge
- * overlaps both edges by a few pixels: the list's border and sub-pixel
- * rounding would otherwise leave a strip where the list closes mid-move. */
-.hamburger-dropdown::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: calc(var(--readthedocs-flyout-v2-overlay-gap) + 4px);
-  bottom: calc(100% - 1px);
-}
-
-.container.bottom-left .hamburger-dropdown::before,
-.container.bottom-right .hamburger-dropdown::before {
-  bottom: auto;
-  top: calc(100% - 1px);
-}
-
-.hamburger.open .hamburger-dropdown,
-.hamburger:not(.dismissed):hover .hamburger-dropdown,
-.hamburger:not(.dismissed):focus-within .hamburger-dropdown {
+.hamburger.open .hamburger-dropdown {
   display: flex;
 }
 
@@ -417,8 +422,9 @@
 }
 
 /* Too wide for the screen: scroll sideways rather than spill over the
- * bell. Search is left out because its results overlay would be clipped. */
-.bar-content:not(.panel-search) {
+ * bell. The main view is left out because the search results card would
+ * be clipped. */
+.bar-content:not(.panel-menu) {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -454,6 +460,8 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: 24px;
   height: var(--readthedocs-flyout-v2-row-height);
   padding: 0 0.3em;
   opacity: 0.4;
@@ -487,15 +495,17 @@
   display: flex;
   align-items: center;
   gap: 0.25em;
-  padding-left: 0.5em;
-  border-left: 1px solid var(--readthedocs-flyout-v2-divider-color);
 }
 
 .bar-links a {
   display: flex;
-  padding: 0.4em;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.4em 0.5em;
   border-radius: 0.25em;
   color: var(--readthedocs-flyout-v2-muted-color);
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .bar-links a:hover {
@@ -512,7 +522,7 @@
 .bar-link {
   display: flex;
   margin-left: 0.25em;
-  padding: 0.4em;
+  padding: 0.5em;
   border-radius: 0.25em;
   color: var(--readthedocs-flyout-v2-muted-color);
 }
@@ -525,4 +535,10 @@
 .bar-link svg {
   height: 0.9em;
   width: 0.9em;
+}
+
+/* At the bottom the bar minimises downward. */
+.container.bottom-left .minimise svg,
+.container.bottom-right .minimise svg {
+  transform: rotate(180deg);
 }

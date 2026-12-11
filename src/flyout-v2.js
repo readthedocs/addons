@@ -4,7 +4,7 @@ import {
   faArrowUpRightFromSquare,
   faBars,
   faBell,
-  faCircleInfo,
+  faChevronUp,
   faFileLines,
   faGear,
   faHammer,
@@ -36,9 +36,11 @@ import "./search-panel.js";
 import "./filetreediff-panel.js";
 import "./notification-panel.js";
 
+// The main view: language, version and the search box.
 export const PANEL_MENU = "menu";
-export const PANEL_SEARCH = "search";
 export const PANEL_FILEDIFF = "filetreediff";
+// Downloads and links to the project on Read the Docs.
+export const PANEL_PROJECT = "project";
 export const PANEL_SETTINGS = "settings";
 
 const POSITIONS = [
@@ -53,10 +55,12 @@ const DEFAULT_POSITION = "top-center";
 const THEMES = ["dark", "light", "system"];
 const DEFAULT_THEME = "dark";
 
-// Idle time before the bar slides away, leaving a handle to hover.
+// With auto-hide on: idle time before the bar minimises itself.
 const AUTO_HIDE_DELAY = 4000;
 // How long a notification stays open under the bell before folding away.
-const NOTIFICATION_SHOW_DELAY = 5000;
+const NOTIFICATION_SHOW_DELAY = 8000;
+// The notification opens by itself once per browser session.
+const NOTIFICATION_SEEN_KEY = "readthedocs-flyout-v2-notification-seen";
 
 const DOWNLOAD_NAMES = { pdf: "PDF", epub: "EPUB", htmlzip: "HTML" };
 
@@ -71,10 +75,10 @@ function toAppUrl(url) {
 /**
  * Flyout v2: a single bar that hosts the active addon's UI inline.
  *
- * The hamburger switches which addon is shown. There is no expanded
- * state: each addon renders a compact, bar-sized version of itself.
- * When idle the bar slides away and hovering the remaining handle
- * brings it back.
+ * The main view puts what readers reach for most on screen: the language
+ * and version selectors and the search box. The hamburger switches to the
+ * other addons, each a compact, bar-sized version of itself. The bar can be
+ * minimised to a small pill that brings it back.
  */
 export class FlyoutV2Element extends LitElement {
   static elementName = "readthedocs-flyout-v2";
@@ -85,7 +89,6 @@ export class FlyoutV2Element extends LitElement {
     theme: { type: String },
     activePanel: { state: true },
     hamburgerOpen: { state: true },
-    hamburgerDismissed: { state: true },
     hasNotification: { state: true },
     notificationsOpen: { state: true },
     collapsed: { state: true },
@@ -103,11 +106,10 @@ export class FlyoutV2Element extends LitElement {
     this.theme = DEFAULT_THEME;
     this.activePanel = PANEL_MENU;
     this.hamburgerOpen = false;
-    this.hamburgerDismissed = false;
     this.hasNotification = false;
     this.notificationsOpen = false;
     this.collapsed = false;
-    this.autoHide = true;
+    this.autoHide = false;
     this.autoHideDelay = AUTO_HIDE_DELAY;
     this._hideTimer = null;
     this._prefersLight = window.matchMedia("(prefers-color-scheme: light)");
@@ -115,7 +117,7 @@ export class FlyoutV2Element extends LitElement {
     library.add(faArrowUpRightFromSquare);
     library.add(faBars);
     library.add(faBell);
-    library.add(faCircleInfo);
+    library.add(faChevronUp);
     library.add(faFileLines);
     library.add(faGear);
     library.add(faHammer);
@@ -125,7 +127,7 @@ export class FlyoutV2Element extends LitElement {
 
     this.iconBars = icon(faBars, { classes: ["icon"] });
     this.iconBell = icon(faBell, { classes: ["icon"] });
-    this.iconCircleInfo = icon(faCircleInfo, { classes: ["icon"] });
+    this.iconChevronUp = icon(faChevronUp, { classes: ["icon"] });
     this.iconExternalLink = icon(faArrowUpRightFromSquare, {
       classes: ["icon"],
     });
@@ -137,8 +139,8 @@ export class FlyoutV2Element extends LitElement {
     this.iconXmark = icon(faXmark, { classes: ["icon"] });
 
     this._onMenuClick = (e) => this._switchPanel(PANEL_MENU, e);
-    this._onSearchClick = (e) => this._switchPanel(PANEL_SEARCH, e);
     this._onFileDiffClick = (e) => this._switchPanel(PANEL_FILEDIFF, e);
+    this._onProjectClick = (e) => this._switchPanel(PANEL_PROJECT, e);
     this._onSettingsClick = (e) => this._switchPanel(PANEL_SETTINGS, e);
   }
 
@@ -156,8 +158,9 @@ export class FlyoutV2Element extends LitElement {
     this._fileTreeDiffEnabled =
       objectPath.get(this.config, "versions.current.type") === "external" &&
       objectPath.get(this.config, "addons.filetreediff.enabled", false);
+    // A selector with a single entry is noise.
     this._hasVersions =
-      this.config.versions.active.length > 0 &&
+      this.config.versions.active.length > 1 &&
       this.config.projects.current.versioning_scheme !==
         "single_version_without_translations";
     this._hasLanguages = this.config.projects.translations.length > 0;
@@ -184,24 +187,32 @@ export class FlyoutV2Element extends LitElement {
       ? stored.position
       : dashboardPosition || DEFAULT_POSITION;
     this.theme = THEMES.includes(stored.theme) ? stored.theme : DEFAULT_THEME;
-    this.autoHide = stored.autoHide !== false;
+    // Off unless the reader asks for it: the bar stays where it is and is
+    // minimised on purpose.
+    this.autoHide = stored.autoHide === true;
 
-    // Remember the last selected addon across page loads.
-    this.activePanel = this._isPanelAvailable(stored.activePanel)
-      ? stored.activePanel
-      : PANEL_MENU;
+    this.activePanel = this._initialPanel(stored.activePanel);
 
     this._cancelCollapse();
     this._scheduleCollapse();
   }
 
+  // The addon the reader last used, if it exists on this page. On a pull
+  // request build with nothing remembered, the changed files are why the
+  // reader is here.
+  _initialPanel(remembered) {
+    if (remembered && this._isPanelAvailable(remembered)) {
+      return remembered;
+    }
+    return this._fileTreeDiffEnabled ? PANEL_FILEDIFF : PANEL_MENU;
+  }
+
   _isPanelAvailable(panel) {
     switch (panel) {
       case PANEL_MENU:
+      case PANEL_PROJECT:
       case PANEL_SETTINGS:
         return true;
-      case PANEL_SEARCH:
-        return this._searchEnabled;
       case PANEL_FILEDIFF:
         return this._fileTreeDiffEnabled;
       default:
@@ -217,30 +228,27 @@ export class FlyoutV2Element extends LitElement {
       panel = PANEL_MENU;
     }
     this.activePanel = panel;
-    FlyoutV2Addon.setLocalStorage({ activePanel: panel });
-    this._dismissHamburger();
+    // Settings is a detour, not somewhere to land on the next page.
+    if (panel !== PANEL_SETTINGS) {
+      FlyoutV2Addon.setLocalStorage({ activePanel: panel });
+    }
     // One dropdown at a time.
+    this.hamburgerOpen = false;
     this._closeNotifications();
-    // Switching is activity: start the idle clock over.
+    // Switching is activity: bring the bar back and start the idle clock
+    // over.
     this._cancelCollapse();
     this._scheduleCollapse();
   }
 
-  // The list also opens on hover and focus, so after a pick drop focus and,
-  // if the pointer is on it, keep it closed until the pointer leaves.
-  _dismissHamburger() {
-    this.hamburgerOpen = false;
-    this.hamburgerDismissed = Boolean(
-      this.renderRoot?.querySelector(".hamburger")?.matches(":hover"),
-    );
-    this.shadowRoot?.activeElement?.blur();
-  }
-
-  // ---- Auto-hide ----
+  // ---- Minimising ----
+  // Minimised, the bar is a small pill that brings it back when clicked.
+  // The reader minimises it with the button at its end; with auto-hide on
+  // it also minimises itself when left alone.
 
   _isBusy() {
     // Keep the bar while it is hovered, holds focus (typing in search,
-    // tabbing through it) or the hamburger is open.
+    // tabbing through it) or something is open.
     return (
       this.hamburgerOpen ||
       this.notificationsOpen ||
@@ -251,7 +259,7 @@ export class FlyoutV2Element extends LitElement {
 
   _scheduleCollapse = () => {
     clearTimeout(this._hideTimer);
-    if (!this.autoHide) {
+    if (!this.autoHide || this.collapsed) {
       return;
     }
     this._hideTimer = setTimeout(() => {
@@ -259,7 +267,7 @@ export class FlyoutV2Element extends LitElement {
         this._scheduleCollapse();
         return;
       }
-      this.collapsed = true;
+      this._minimise();
     }, this.autoHideDelay);
   };
 
@@ -269,28 +277,40 @@ export class FlyoutV2Element extends LitElement {
     this.collapsed = false;
   };
 
+  _pauseCollapse = () => {
+    clearTimeout(this._hideTimer);
+  };
+
+  _minimise = () => {
+    clearTimeout(this._hideTimer);
+    this.hamburgerOpen = false;
+    this._closeNotifications();
+    this.collapsed = true;
+  };
+
+  _onMinimiseClick = (e) => {
+    e.stopPropagation();
+    this._minimise();
+  };
+
+  _onPillClick = (e) => {
+    e.stopPropagation();
+    this._cancelCollapse();
+    this._scheduleCollapse();
+  };
+
   _onHamburgerToggle = (e) => {
     e.stopPropagation();
     this.hamburgerOpen = !this.hamburgerOpen;
-    this.hamburgerDismissed = false;
     if (this.hamburgerOpen) {
       this._closeNotifications();
     }
   };
 
-  // The list also opens on hover, so fold the notification away then too.
-  _onHamburgerEnter = () => {
-    this._closeNotifications();
-  };
-
-  _onHamburgerLeave = () => {
-    this.hamburgerDismissed = false;
-  };
-
   // ---- Notifications ----
   // The notification lives in a dropdown under the bell. It opens by itself
-  // once per page load and folds away after a few seconds; the bell brings
-  // it back until the reader dismisses it for good.
+  // once per browser session and folds away after a few seconds; after that
+  // the bell's dot carries it until the reader dismisses it for good.
 
   _onNotificationChange = (e) => {
     this.hasNotification = e.detail.hasNotification;
@@ -298,10 +318,23 @@ export class FlyoutV2Element extends LitElement {
       this._closeNotifications();
     } else if (!this._notificationAnnounced) {
       this._notificationAnnounced = true;
-      this.notificationsOpen = true;
-      this._scheduleNotificationsClose();
+      if (this._markNotificationSeen()) {
+        this.notificationsOpen = true;
+        this._scheduleNotificationsClose();
+      }
     }
   };
+
+  // Returns whether this is the first time this session.
+  _markNotificationSeen() {
+    try {
+      const seen = window.sessionStorage.getItem(NOTIFICATION_SEEN_KEY);
+      window.sessionStorage.setItem(NOTIFICATION_SEEN_KEY, "true");
+      return !seen;
+    } catch (error) {
+      return true;
+    }
+  }
 
   _scheduleNotificationsClose() {
     clearTimeout(this._notificationTimer);
@@ -328,6 +361,7 @@ export class FlyoutV2Element extends LitElement {
     } else {
       // Opened on purpose: stays until closed.
       clearTimeout(this._notificationTimer);
+      this.hamburgerOpen = false;
       this.notificationsOpen = true;
     }
   };
@@ -339,15 +373,18 @@ export class FlyoutV2Element extends LitElement {
     this._closeNotifications();
   };
 
+  // Escape closes what is open. With nothing open it clears the search box.
+  // It never moves the reader to another addon.
   _onKeydown = (e) => {
     if (e.key !== "Escape") {
       return;
     }
-    this.hamburgerOpen = false;
-    this._closeNotifications();
-    if (this.activePanel !== PANEL_MENU) {
-      this._switchPanel(PANEL_MENU);
+    if (this.hamburgerOpen || this.notificationsOpen) {
+      this.hamburgerOpen = false;
+      this._closeNotifications();
+      return;
     }
+    this._searchPanel()?.clear();
   };
 
   _navigate(url) {
@@ -393,10 +430,12 @@ export class FlyoutV2Element extends LitElement {
     this._scheduleCollapse();
   };
 
-  _focusSearch() {
-    this.updateComplete.then(() => {
-      this.renderRoot.querySelector("readthedocs-search-panel")?.focusInput();
-    });
+  _searchPanel() {
+    return this.renderRoot.querySelector("readthedocs-search-panel");
+  }
+
+  _container() {
+    return this.renderRoot.querySelector(".container");
   }
 
   // ---- Hamburger ----
@@ -406,7 +445,6 @@ export class FlyoutV2Element extends LitElement {
       <button
         class=${classMap({ active: this.activePanel === panel })}
         @click=${onClick}
-        role="menuitem"
       >
         ${iconNode}
         <span>${label}</span>
@@ -416,41 +454,23 @@ export class FlyoutV2Element extends LitElement {
 
   renderHamburger() {
     return html`
-      <div
-        class=${classMap({
-          hamburger: true,
-          open: this.hamburgerOpen,
-          dismissed: this.hamburgerDismissed,
-        })}
-        @mouseenter=${this._onHamburgerEnter}
-        @mouseleave=${this._onHamburgerLeave}
-      >
+      <div class=${classMap({ hamburger: true, open: this.hamburgerOpen })}>
         <button
           class="hamburger-trigger"
           @click=${this._onHamburgerToggle}
-          aria-label="Read the Docs addons"
-          aria-haspopup="menu"
+          title="Documentation tools"
+          aria-label="Documentation tools"
           aria-expanded=${this.hamburgerOpen}
         >
           ${this.iconBars.node[0]}
         </button>
-        <div class="hamburger-dropdown" role="menu">
+        <div class="hamburger-dropdown">
           ${this._renderHamburgerItem(
             PANEL_MENU,
-            "Build details",
-            this.iconCircleInfo.node[0],
+            this._menuLabel(),
+            this.iconSearch.node[0],
             this._onMenuClick,
           )}
-          ${
-            this._searchEnabled
-              ? this._renderHamburgerItem(
-                  PANEL_SEARCH,
-                  "Search",
-                  this.iconSearch.node[0],
-                  this._onSearchClick,
-                )
-              : nothing
-          }
           ${
             this._fileTreeDiffEnabled
               ? this._renderHamburgerItem(
@@ -462,6 +482,12 @@ export class FlyoutV2Element extends LitElement {
               : nothing
           }
           ${this._renderHamburgerItem(
+            PANEL_PROJECT,
+            "Project",
+            this.iconHouse.node[0].cloneNode(true),
+            this._onProjectClick,
+          )}
+          ${this._renderHamburgerItem(
             PANEL_SETTINGS,
             "Settings",
             this.iconGear.node[0],
@@ -472,10 +498,53 @@ export class FlyoutV2Element extends LitElement {
     `;
   }
 
+  // Named after what the main view actually holds on this project.
+  _menuLabel() {
+    const parts = [];
+    if (this._hasVersions || this._hasLanguages) {
+      parts.push("Version");
+    }
+    if (this._searchEnabled) {
+      parts.push(parts.length ? "search" : "Search");
+    }
+    return parts.join(" & ") || "Docs";
+  }
+
+  // What a minimised bar shrinks to: a labelled, clickable pill.
+  renderPill() {
+    return html`
+      <button
+        class="pill"
+        @click=${this._onPillClick}
+        title="Show documentation tools"
+        aria-label="Show documentation tools"
+      >
+        ${this.iconBars.node[0].cloneNode(true)}
+        <span
+          >${this._hasVersions ? this.config.versions.current.slug : "Docs"}</span
+        >
+        ${this.hasNotification ? html`<i class="pill-dot"></i>` : nothing}
+      </button>
+    `;
+  }
+
+  renderMinimise() {
+    return html`
+      <button
+        class="bar-button minimise"
+        @click=${this._onMinimiseClick}
+        title="Minimise"
+        aria-label="Minimise documentation tools"
+      >
+        ${this.iconChevronUp.node[0]}
+      </button>
+    `;
+  }
+
   // ---- Bar content per addon ----
 
-  // Panels that grow (search results, notifications) open away from the
-  // screen edge the bar is anchored to.
+  // Cards that drop out of the bar (search results, notifications) open
+  // away from the screen edge the bar is anchored to.
   _growDirection() {
     return this.position.startsWith("bottom") ? "up" : "down";
   }
@@ -488,55 +557,18 @@ export class FlyoutV2Element extends LitElement {
 
   renderBarContent() {
     switch (this.activePanel) {
-      case PANEL_SEARCH:
-        return html`<readthedocs-search-panel
-          .config=${this.config}
-          direction=${this._growDirection()}
-          anchor=${this._growAnchor()}
-        ></readthedocs-search-panel>`;
       case PANEL_FILEDIFF:
         return html`<readthedocs-filetreediff-panel
           .config=${this.config}
         ></readthedocs-filetreediff-panel>`;
+      case PANEL_PROJECT:
+        return this.renderProject();
       case PANEL_SETTINGS:
         return this.renderSettings();
       case PANEL_MENU:
       default:
         return this.renderMenu();
     }
-  }
-
-  renderProjectLinks() {
-    const { slug, urls } = this.config.projects.current;
-    const vcs = this.config.addons.flyout.vcs;
-
-    return html`
-      <span class="bar-links">
-        <a
-          href="${addUtmParameters(toAppUrl(urls.home), "flyout", slug)}"
-          title="Project home"
-        >
-          ${this.iconHouse.node[0]}
-        </a>
-        <a
-          href="${addUtmParameters(toAppUrl(urls.builds), "flyout", slug)}"
-          title="Builds"
-        >
-          ${this.iconHammer.node[0]}
-        </a>
-        ${
-          vcs?.view_url
-            ? html`<a
-                href="${vcs.view_url}"
-                target="_blank"
-                title="View source on ${vcs.name}"
-              >
-                ${this.iconExternalLink.node[0]}
-              </a>`
-            : nothing
-        }
-      </span>
-    `;
   }
 
   renderMenu() {
@@ -593,6 +625,23 @@ export class FlyoutV2Element extends LitElement {
           : nothing
       }
       ${
+        this._searchEnabled
+          ? html`<readthedocs-search-panel
+              .config=${this.config}
+              direction=${this._growDirection()}
+              anchor=${this._growAnchor()}
+            ></readthedocs-search-panel>`
+          : nothing
+      }
+    `;
+  }
+
+  renderProject() {
+    const { slug, urls } = this.config.projects.current;
+    const vcs = this.config.addons.flyout.vcs;
+
+    return html`
+      ${
         this._hasDownloads
           ? html`<select
               class="bar-select"
@@ -610,7 +659,21 @@ export class FlyoutV2Element extends LitElement {
             </select>`
           : nothing
       }
-      ${this.renderProjectLinks()}
+      <span class="bar-links">
+        <a href="${addUtmParameters(toAppUrl(urls.home), "flyout", slug)}">
+          ${this.iconHouse.node[0]} Project home
+        </a>
+        <a href="${addUtmParameters(toAppUrl(urls.builds), "flyout", slug)}">
+          ${this.iconHammer.node[0]} Builds
+        </a>
+        ${
+          vcs?.view_url
+            ? html`<a href="${vcs.view_url}" target="_blank">
+                ${this.iconExternalLink.node[0]} Source on ${vcs.name}
+              </a>`
+            : nothing
+        }
+      </span>
     `;
   }
 
@@ -665,7 +728,10 @@ export class FlyoutV2Element extends LitElement {
             </option>`,
         )}
       </select>
-      <label class="bar-field">
+      <label
+        class="bar-field"
+        title="Minimise the bar by itself when it is left alone"
+      >
         <input
           type="checkbox"
           .checked=${this.autoHide}
@@ -704,7 +770,7 @@ export class FlyoutV2Element extends LitElement {
         >
           ${this.iconBell.node[0]}
         </button>
-        <div class="bell-dropdown">
+        <div class="bell-dropdown" role="status">
           <readthedocs-notification-panel
             .config=${this.config}
             @readthedocs-notification-panel-change=${this._onNotificationChange}
@@ -755,10 +821,6 @@ export class FlyoutV2Element extends LitElement {
       container.classList.remove("resizing");
   }
 
-  _container() {
-    return this.renderRoot.querySelector(".container");
-  }
-
   render() {
     if (this.config === null) {
       return nothing;
@@ -775,16 +837,17 @@ export class FlyoutV2Element extends LitElement {
       <div
         class=${classMap(classes)}
         @keydown=${this._onKeydown}
-        @mouseenter=${this._cancelCollapse}
+        @mouseenter=${this._pauseCollapse}
         @mouseleave=${this._scheduleCollapse}
-        @focusin=${this._cancelCollapse}
+        @focusin=${this._pauseCollapse}
         @focusout=${this._scheduleCollapse}
       >
-        ${this.renderHamburger()}
+        ${this.renderPill()} ${this.renderHamburger()}
         <div class="bar-content panel-${this.activePanel}">
           ${this.renderBarContent()}
         </div>
-        ${this.renderNotifications()} ${this.renderBranding()}
+        ${this.renderNotifications()} ${this.renderMinimise()}
+        ${this.renderBranding()}
       </div>
     `;
   }
@@ -793,19 +856,17 @@ export class FlyoutV2Element extends LitElement {
     this._switchPanel(PANEL_MENU);
   };
 
-  // The bar has no closed state: hiding it tucks it away to its handle.
   _onFlyoutHide = () => {
-    this.hamburgerOpen = false;
-    this._closeNotifications();
-    clearTimeout(this._hideTimer);
-    this.collapsed = true;
+    this._minimise();
   };
 
+  // The search box lives in the main view.
   _onSearchShow = () => {
-    if (this._searchEnabled) {
-      this._switchPanel(PANEL_SEARCH);
-      this._focusSearch();
+    if (!this._searchEnabled) {
+      return;
     }
+    this._switchPanel(PANEL_MENU);
+    this.updateComplete.then(() => this._searchPanel()?.focusInput());
   };
 
   _onPanelSet = (e) => {
@@ -865,8 +926,9 @@ export class FlyoutV2Element extends LitElement {
  * Flyout v2 addon.
  *
  * Runs alongside the original flyout for testing. Enable it with
- * `?readthedocs-flyout-v2=true`; the original flyout, search modal and
- * standalone file tree diff bar step aside when it is active.
+ * `?readthedocs-flyout-v2=true`; the original flyout, search modal,
+ * notification toast and standalone file tree diff bar step aside when it
+ * is active.
  */
 export class FlyoutV2Addon extends AddonBase {
   static jsonValidationURI =
