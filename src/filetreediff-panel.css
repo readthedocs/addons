@@ -80,10 +80,28 @@
   margin: 0;
 }
 
-:host > div > div > span:not(.chunks) {
+/* The chunk arrows. Sized as targets, not as glyphs; the negative margin
+ * keeps the pair visually tight. */
+:host > div > div > span:not(.chunks):not(.base-label) {
   display: flex;
-  width: 0.5em;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 -0.5em;
+  border-radius: 0.25em;
   cursor: pointer;
+}
+
+:host > div > div > span:not(.chunks):not(.base-label):hover {
+  background-color: var(
+    --readthedocs-flyout-v2-hover-background-color,
+    rgba(255, 255, 255, 0.08)
+  );
+}
+
+:host > div > div > span:not(.chunks):not(.base-label) svg {
+  width: 0.6em;
 }
 
 :host > div > div > span:not(.chunks) svg {

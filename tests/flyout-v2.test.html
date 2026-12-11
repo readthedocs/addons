@@ -384,6 +384,40 @@
             expect(input.value).to.equal("");
           });
 
+          it("keeps search one click away from the other views", async () => {
+            const element = await render(config);
+            expect(
+              root(element).querySelector('.bar-button[aria-label="Search"]'),
+            ).to.not.exist;
+
+            await pick(element, "Settings");
+            root(element)
+              .querySelector('.bar-button[aria-label="Search"]')
+              .click();
+            await elementUpdated(element);
+            const search = root(element).querySelector(
+              "readthedocs-search-panel",
+            );
+            await elementUpdated(search);
+            await elementUpdated(element);
+            expect(search).to.exist;
+            expect(search.shadowRoot.activeElement?.type).to.equal("search");
+          });
+
+          it("carries keyboard focus into the picked view", async () => {
+            const element = await render(config);
+            // A click with detail 0 is what Enter or Space on a button sends.
+            [...root(element).querySelectorAll(".hamburger-dropdown button")]
+              .find((b) => b.textContent.trim() === "Settings")
+              .dispatchEvent(new MouseEvent("click", { detail: 0 }));
+            await elementUpdated(element);
+            await sleep(20);
+            expect(root(element).activeElement?.ariaLabel).to.equal(
+              "Bar position",
+            );
+            root(element).activeElement.blur();
+          });
+
           it("grows in one direction and animates the width change", async () => {
             const element = await render(config);
             const container = root(element).querySelector(".container");
@@ -525,6 +559,24 @@
             await sleep(40);
             await elementUpdated(element);
             expect(container.classList.contains("collapsed")).to.be.false;
+          });
+
+          it("does not stay up for a button that was clicked with the mouse", async () => {
+            const element = await render(withPullRequestNotification(config));
+            await elementUpdated(element);
+            element.autoHideDelay = 10;
+            const bell = root(element).querySelector(".bell");
+            // Open and close the notification: the bell keeps focus.
+            bell.focus({ focusVisible: false });
+            element._closeNotifications();
+            expect(root(element).activeElement).to.equal(bell);
+
+            const container = root(element).querySelector(".container");
+            container.dispatchEvent(new Event("mouseleave"));
+            await sleep(40);
+            await elementUpdated(element);
+            expect(container.classList.contains("collapsed")).to.be.true;
+            bell.blur();
           });
 
           it("folds by itself when left alone", async () => {

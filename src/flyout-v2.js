@@ -231,6 +231,22 @@ export class FlyoutV2Element extends LitElement {
     // over.
     this._cancelCollapse();
     this._scheduleCollapse();
+    // A click with no pointer behind it came from the keyboard: carry the
+    // focus into the addon that was picked instead of dropping it.
+    if (e && e.detail === 0) {
+      this._focusBarContent();
+    }
+  }
+
+  async _focusBarContent() {
+    await this.updateComplete;
+    const content = this.renderRoot.querySelector(".bar-content");
+    await content.firstElementChild?.updateComplete;
+    const focusable = "input, select, button, a[href]";
+    const target =
+      content.querySelector(focusable) ||
+      content.firstElementChild?.shadowRoot?.querySelector(focusable);
+    target?.focus();
   }
 
   // ---- Minimising ----
@@ -239,14 +255,25 @@ export class FlyoutV2Element extends LitElement {
   // automatic folding off.
 
   _isBusy() {
-    // Keep the bar while it is hovered, holds focus (typing in search,
-    // tabbing through it) or something is open.
+    // Keep the bar while it is hovered, is being typed in or tabbed
+    // through, or something is open.
     return (
       this.hamburgerOpen ||
       this.notificationsOpen ||
       this.matches(":hover") ||
-      this.shadowRoot?.activeElement !== null
+      this._hasKeyboardFocus()
     );
+  }
+
+  // A text field or a control reached with the keyboard. A button that was
+  // clicked with the mouse keeps focus too, but the reader has moved on, so
+  // it must not hold the bar open.
+  _hasKeyboardFocus() {
+    let active = this.shadowRoot?.activeElement;
+    while (active?.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement;
+    }
+    return Boolean(active?.matches(":focus-visible"));
   }
 
   _scheduleCollapse = () => {
@@ -477,6 +504,23 @@ export class FlyoutV2Element extends LitElement {
 
   _menuLabel() {
     return this._searchEnabled ? "Search & build details" : "Build details";
+  }
+
+  // Outside the main view, a way back to search without the list.
+  renderSearchShortcut() {
+    if (!this._searchEnabled || this.activePanel === PANEL_MENU) {
+      return nothing;
+    }
+    return html`
+      <button
+        class="bar-button"
+        @click=${this._onSearchShow}
+        title="Search (press /)"
+        aria-label="Search"
+      >
+        ${this.iconSearch.node[0].cloneNode(true)}
+      </button>
+    `;
   }
 
   // What a folded bar shrinks to: a tab with the logo and the version.
@@ -824,6 +868,7 @@ export class FlyoutV2Element extends LitElement {
         @focusout=${this._scheduleCollapse}
       >
         ${this.renderPill()} ${this.renderHamburger()}
+        ${this.renderSearchShortcut()}
         <div class="bar-content panel-${this.activePanel}">
           ${this.renderBarContent()}
         </div>
