@@ -33,6 +33,7 @@ import {
 
 import "./search-panel.js";
 import "./filetreediff-panel.js";
+import "./listbox.js";
 import "./notification-panel.js";
 
 // The bar's `:root` variables (sizes, offsets, colours), for the document to
@@ -112,6 +113,7 @@ export class FlyoutV2Element extends LitElement {
     this.theme = DEFAULT_THEME;
     this.activePanel = PANEL_MENU;
     this.hamburgerOpen = false;
+    this._openListboxes = new Set();
     this.hasNotification = false;
     this.notificationsOpen = false;
     this.collapsed = false;
@@ -235,6 +237,7 @@ export class FlyoutV2Element extends LitElement {
       FlyoutV2Addon.setLocalStorage({ activePanel: panel });
     }
     // One dropdown at a time.
+    this._closeListboxes();
     this.hamburgerOpen = false;
     this._closeNotifications();
     // Switching is activity: bring the bar back and start the idle clock
@@ -252,7 +255,7 @@ export class FlyoutV2Element extends LitElement {
     await this.updateComplete;
     const content = this.renderRoot.querySelector(".bar-content");
     await content.firstElementChild?.updateComplete;
-    const focusable = "input, select, button, a[href]";
+    const focusable = "input, button, a[href], readthedocs-listbox";
     const target =
       content.querySelector(focusable) ||
       content.firstElementChild?.shadowRoot?.querySelector(focusable);
@@ -270,6 +273,7 @@ export class FlyoutV2Element extends LitElement {
     return (
       this.hamburgerOpen ||
       this.notificationsOpen ||
+      this._openListboxes.size > 0 ||
       this.matches(":hover") ||
       this._hasKeyboardFocus()
     );
@@ -341,6 +345,11 @@ export class FlyoutV2Element extends LitElement {
     this.collapsed = true;
   };
 
+  _closeListboxes() {
+    [...this._openListboxes].forEach((listbox) => listbox.hide());
+    this._openListboxes.clear();
+  }
+
   _onHamburgerToggle = (e) => {
     e.stopPropagation();
     this.hamburgerOpen = !this.hamburgerOpen;
@@ -396,6 +405,21 @@ export class FlyoutV2Element extends LitElement {
     this.notificationsOpen = false;
   }
 
+  // A list opened from the bar: one dropdown at a time, and the bar stays
+  // while it is open.
+  _onListboxToggle = (e) => {
+    const listbox = e.composedPath()[0];
+    if (e.detail.open) {
+      this._openListboxes.add(listbox);
+      this.hamburgerOpen = false;
+      this._closeNotifications();
+      this._cancelCollapse();
+    } else {
+      this._openListboxes.delete(listbox);
+      this._scheduleCollapse();
+    }
+  };
+
   _onBellClick = (e) => {
     e.stopPropagation();
     if (this.notificationsOpen) {
@@ -439,7 +463,7 @@ export class FlyoutV2Element extends LitElement {
     }
   };
 
-  // Downloads open in place, so put the select back on its placeholder.
+  // Downloads open in place, so put the list back on its placeholder.
   _onDownloadSelect = (e) => {
     this._onSelectNavigate(e);
     e.target.value = "";
@@ -599,50 +623,38 @@ export class FlyoutV2Element extends LitElement {
       }
       ${
         this._hasLanguages
-          ? html`<select
-              class="bar-select"
-              @change=${this._onSelectNavigate}
-              aria-label="Language"
-              title="Switch language"
-            >
-              <option disabled>Language</option>
-              ${translations
+          ? html`<readthedocs-listbox
+              label="Language"
+              .options=${translations
                 .concat(current)
                 .sort((a, b) => a.language.code.localeCompare(b.language.code))
-                .map(
-                  (t) =>
-                    html`<option
-                      value="${getLinkWithFilename(
-                        t.urls.documentation,
-                        filename,
-                      )}"
-                      ?selected=${t.slug === current.slug}
-                    >
-                      ${t.language.code}
-                    </option>`,
-                )}
-            </select>`
+                .map((t) => ({
+                  value: getLinkWithFilename(t.urls.documentation, filename),
+                  label: t.language.code,
+                }))}
+              .value=${getLinkWithFilename(current.urls.documentation, filename)}
+              @change=${this._onSelectNavigate}
+            ></readthedocs-listbox>`
           : nothing
       }
       ${
         this._hasVersions
-          ? html`<select
-              class="bar-select"
-              @change=${this._onSelectNavigate}
-              aria-label="Version"
-              title="Switch version (★ marks the default)"
-            >
-              <option disabled>Version</option>
-              ${this.config.versions.active.map(
-                (v) =>
-                  html`<option
-                    value="${getLinkWithFilename(v.urls.documentation, filename)}"
-                    ?selected=${v.slug === this.config.versions.current.slug}
-                  >
-                    ${v.slug === this._defaultVersion ? `★ ${v.slug}` : v.slug}
-                  </option>`,
+          ? html`<readthedocs-listbox
+              label="Version"
+              .options=${this.config.versions.active.map((v) => ({
+                value: getLinkWithFilename(v.urls.documentation, filename),
+                label: v.slug === this._defaultVersion ? `${v.slug} ★` : v.slug,
+              }))}
+              .value=${getLinkWithFilename(
+                (
+                  this.config.versions.active.find(
+                    (v) => v.slug === this.config.versions.current.slug,
+                  ) || this.config.versions.current
+                ).urls.documentation,
+                filename,
               )}
-            </select>`
+              @change=${this._onSelectNavigate}
+            ></readthedocs-listbox>`
           : nothing
       }
       ${this.renderProjectDetails()}
@@ -658,20 +670,17 @@ export class FlyoutV2Element extends LitElement {
     return html`
       ${
         this._hasDownloads
-          ? html`<select
-              class="bar-select"
+          ? html`<readthedocs-listbox
+              label="Download"
+              .options=${Object.entries(
+                this.config.versions.current.downloads,
+              ).map(([name, url]) => ({
+                value: url,
+                label: DOWNLOAD_NAMES[name] || name,
+              }))}
+              .value=${""}
               @change=${this._onDownloadSelect}
-              aria-label="Download"
-              title="Download"
-            >
-              <option value="" selected disabled>Download</option>
-              ${Object.entries(this.config.versions.current.downloads).map(
-                ([name, url]) =>
-                  html`<option value="${url}">
-                    ${DOWNLOAD_NAMES[name] || name}
-                  </option>`,
-              )}
-            </select>`
+            ></readthedocs-listbox>`
           : nothing
       }
       <span class="bar-links">
@@ -728,34 +737,21 @@ export class FlyoutV2Element extends LitElement {
     classicUrl.searchParams.set(ADDONS_V2_PARAM, "false");
 
     return html`
-      <select
-        class="bar-select"
+      <readthedocs-listbox
+        label="Position"
+        .options=${POSITIONS.map((p) => ({
+          value: p,
+          label: p.replace("-", " "),
+        }))}
+        .value=${this.position}
         @change=${this._onPositionChange}
-        aria-label="Bar position"
-        title="Bar position"
-      >
-        <option disabled>Position</option>
-        ${POSITIONS.map(
-          (p) =>
-            html`<option value="${p}" ?selected=${p === this.position}>
-              ${p.replace("-", " ")}
-            </option>`,
-        )}
-      </select>
-      <select
-        class="bar-select"
+      ></readthedocs-listbox>
+      <readthedocs-listbox
+        label="Theme"
+        .options=${THEMES.map((t) => ({ value: t, label: `${t} theme` }))}
+        .value=${this.theme}
         @change=${this._onThemeChange}
-        aria-label="Bar theme"
-        title="Bar theme"
-      >
-        <option disabled>Theme</option>
-        ${THEMES.map(
-          (t) =>
-            html`<option value="${t}" ?selected=${t === this.theme}>
-              ${t} theme
-            </option>`,
-        )}
-      </select>
+      ></readthedocs-listbox>
       <label class="bar-field" title="Slide the bar away when it is left alone">
         <input
           type="checkbox"
@@ -861,7 +857,9 @@ export class FlyoutV2Element extends LitElement {
     return html`
       <div
         class=${classMap(classes)}
+        data-listbox-boundary
         @keydown=${this._onKeydown}
+        @readthedocs-listbox-toggle=${this._onListboxToggle}
         @pointerenter=${this._onPointerEnter}
         @mouseenter=${this._onMouseEnter}
         @mouseleave=${this._onMouseLeave}

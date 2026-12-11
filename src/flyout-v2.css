@@ -528,27 +528,6 @@
   overflow: hidden;
 }
 
-.bar-select {
-  appearance: revert;
-  background-color: transparent;
-  color: var(--readthedocs-flyout-v2-active-color);
-  border: none;
-  border-radius: 0.25em;
-  padding: 0.2em 0.3em;
-  font-size: inherit;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.bar-select:hover {
-  background-color: var(--readthedocs-flyout-v2-hover-background-color);
-}
-
-.bar-select option {
-  background-color: var(--readthedocs-flyout-v2-background-color);
-  color: var(--readthedocs-flyout-v2-item-link-color);
-}
-
 .bar-branding {
   flex-shrink: 0;
   display: flex;

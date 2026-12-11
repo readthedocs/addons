@@ -182,24 +182,9 @@ export class FileTreeDiffElement extends LitElement {
     });
   }
 
-  /** Files listed in the selector. Subclasses can narrow them. */
-  getDiffFiles() {
+  /** The file selector. Subclasses can swap the control. */
+  renderFileSelect() {
     const diffData = objectPath.get(this.config, "addons.filetreediff.diff");
-    return { added: diffData.added, modified: diffData.modified };
-  }
-
-  /** Hook for a control that narrows the list, rendered before it. */
-  renderFileFilter() {
-    return nothing;
-  }
-
-  render() {
-    const diffData = objectPath.get(this.config, "addons.filetreediff.diff");
-    if (!diffData) {
-      return nothing;
-    }
-
-    const files = this.getDiffFiles();
     const currentUrl = this.getCurrentPageUrl();
     const renderSection = (files, label) => {
       if (!files.length) return nothing;
@@ -225,16 +210,26 @@ export class FileTreeDiffElement extends LitElement {
     );
 
     return html`
+      <select @change=${this.handleFileChange}>
+        <option value="" ?selected=${!hasCurrentFile} disabled>
+          Files changed
+        </option>
+        ${renderSection(diffData.added, "Added")}
+        ${renderSection(diffData.modified, "Changed")}
+      </select>
+    `;
+  }
+
+  render() {
+    const diffData = objectPath.get(this.config, "addons.filetreediff.diff");
+    if (!diffData) {
+      return nothing;
+    }
+
+    return html`
       <div>
         <div>
-          ${this.renderDocDiff()} ${this.renderFileFilter()}
-          <select @change=${this.handleFileChange}>
-            <option value="" ?selected=${!hasCurrentFile} disabled>
-              Files changed
-            </option>
-            ${renderSection(files.added, "Added")}
-            ${renderSection(files.modified, "Changed")}
-          </select>
+          ${this.renderDocDiff()} ${this.renderFileSelect()}
           <a
             href="${this.config.versions.current.urls.vcs}"
             title="Go to pull request"

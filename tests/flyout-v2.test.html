@@ -145,21 +145,19 @@
         describe("Flyout v2", () => {
           it("puts search and the build details in the main view", async () => {
             const element = await render(config);
-            const selects = root(element).querySelectorAll(
-              ".bar-content select",
+            const lists = root(element).querySelectorAll(
+              ".bar-content readthedocs-listbox",
             );
-            expect([...selects].map((s) => s.ariaLabel)).to.deep.equal([
+            expect([...lists].map((l) => l.label)).to.deep.equal([
               "Language",
               "Version",
               "Download",
             ]);
-            const [language, version] = selects;
-            expect(language.selectedOptions[0].textContent.trim()).to.equal(
-              "en",
+            // Each button shows the current choice, or what it is for.
+            const shown = [...lists].map((l) =>
+              l.shadowRoot.querySelector(".trigger").textContent.trim(),
             );
-            expect(version.selectedOptions[0].textContent.trim()).to.equal(
-              "latest",
-            );
+            expect(shown).to.deep.equal(["en", "latest", "Download"]);
             expect(
               root(element).querySelector(
                 ".bar-content readthedocs-search-panel",
@@ -178,21 +176,27 @@
           it("hides the version selector when there is only one version", async () => {
             config.versions.active = [config.versions.active[1]];
             const element = await render(config);
-            expect(root(element).querySelector('select[aria-label="Version"]'))
-              .to.not.exist;
-            expect(root(element).querySelector('select[aria-label="Language"]'))
-              .to.exist;
+            expect(
+              root(element).querySelector(
+                'readthedocs-listbox[label="Version"]',
+              ),
+            ).to.not.exist;
+            expect(
+              root(element).querySelector(
+                'readthedocs-listbox[label="Language"]',
+              ),
+            ).to.exist;
           });
 
-          it("marks the project's default version in the version select", async () => {
+          it("marks the project's default version in the version list", async () => {
             config.projects.current.default_version = "stable";
             const element = await render(config);
-            const labels = [
-              ...root(element).querySelectorAll(
-                '.bar-content select[aria-label="Version"] option',
-              ),
-            ].map((o) => o.textContent.trim());
-            expect(labels).to.deep.equal(["Version", "★ stable", "latest"]);
+            const labels = root(element)
+              .querySelector(
+                '.bar-content readthedocs-listbox[label="Version"]',
+              )
+              .options.map((o) => o.label);
+            expect(labels).to.deep.equal(["stable ★", "latest"]);
           });
 
           it("lists the addons, naming the main view after what it holds", async () => {
@@ -228,9 +232,9 @@
             const navigated = [];
             element._navigate = (url) => navigated.push(url);
 
-            // Picking a format navigates and resets the select.
+            // Picking a format navigates and resets the list.
             const download = root(element).querySelector(
-              '.bar-content select[aria-label="Download"]',
+              '.bar-content readthedocs-listbox[label="Download"]',
             );
             download.value =
               "https://project.readthedocs.io/_/downloads/en/latest/pdf/";
@@ -277,8 +281,11 @@
               activePanel: flyoutV2.PANEL_FILEDIFF,
             });
             const element = await render(config);
-            expect(root(element).querySelector('select[aria-label="Version"]'))
-              .to.exist;
+            expect(
+              root(element).querySelector(
+                'readthedocs-listbox[label="Version"]',
+              ),
+            ).to.exist;
           });
 
           it("does not remember Settings as the place to land", async () => {
@@ -422,9 +429,7 @@
               .dispatchEvent(new MouseEvent("click", { detail: 0 }));
             await elementUpdated(element);
             await sleep(20);
-            expect(root(element).activeElement?.ariaLabel).to.equal(
-              "Bar position",
-            );
+            expect(root(element).activeElement?.label).to.equal("Position");
             root(element).activeElement.blur();
           });
 
@@ -455,7 +460,7 @@
             await pick(element, "Settings");
 
             const select = root(element).querySelector(
-              '.bar-content select[aria-label="Bar position"]',
+              '.bar-content readthedocs-listbox[label="Position"]',
             );
             select.value = "bottom-right";
             select.dispatchEvent(new Event("change"));
@@ -489,7 +494,7 @@
             await pick(element, "Settings");
 
             const select = root(element).querySelector(
-              '.bar-content select[aria-label="Bar theme"]',
+              '.bar-content readthedocs-listbox[label="Theme"]',
             );
             select.value = "light";
             select.dispatchEvent(new Event("change"));

@@ -16,23 +16,20 @@ import {
   EVENT_READTHEDOCS_DOCDIFF_BASE_CHANGED,
 } from "./events";
 import { getQueryParam } from "./utils";
-
-// Above this many changed files the list gets a text filter.
-const FILTER_THRESHOLD = 10;
+import "./listbox.js";
 
 /**
  * File tree diff UI hosted inside the flyout v2 bar.
  *
  * Reuses the standalone element's markup and behaviour (file selector,
  * show-diff toggle, chunk navigation) and only swaps the positioning. Adds a
- * selector for the version to diff against, and a filter box for long lists
- * of files.
+ * selector for the version to diff against, and lists the files in the bar's
+ * own dropdown, which can be filtered once the list is long.
  */
 export class FileTreeDiffPanelElement extends FileTreeDiffElement {
   static elementName = "readthedocs-filetreediff-panel";
 
   static properties = {
-    fileFilter: { state: true },
     baseVersion: { state: true },
   };
 
@@ -40,7 +37,6 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
 
   constructor() {
     super();
-    this.fileFilter = "";
     this.baseVersion = null;
 
     // The link to the visual diff documentation. A plain glyph like the
@@ -90,25 +86,17 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     if (!candidates.length) {
       return nothing;
     }
-    const selected = this.baseVersion || this._getConfiguredBaseVersion();
     // Reads as "Show diff vs <version>".
     return html`
       <span class="base-label">vs</span>
-      <select
+      <readthedocs-listbox
         class="base-version"
+        label="Compare with"
+        placeholder="Base version"
+        .options=${candidates.map((v) => ({ value: v.slug, label: v.slug }))}
+        .value=${this.baseVersion || this._getConfiguredBaseVersion() || ""}
         @change=${this._onBaseChange}
-        aria-label="Compare with"
-        title="Version this page is compared with"
-      >
-        <option disabled ?selected=${!selected}>Base version</option>
-        ${candidates.map(
-          (v) => html`
-            <option value="${v.slug}" ?selected=${v.slug === selected}>
-              ${v.slug}
-            </option>
-          `,
-        )}
-      </select>
+      ></readthedocs-listbox>
     `;
   }
 
@@ -138,40 +126,33 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     }
   };
 
-  // ---- File filter ----
+  // ---- Changed files ----
 
-  getDiffFiles() {
-    const files = super.getDiffFiles();
-    const query = this.fileFilter.trim().toLowerCase();
-    if (!query) {
-      return files;
-    }
-    const matches = (f) => f.filename.toLowerCase().includes(query);
-    return {
-      added: files.added.filter(matches),
-      modified: files.modified.filter(matches),
-    };
+  // The same files as the standalone bar's selector, in the bar's own list
+  // (which brings a filter box once the list is long).
+  renderFileSelect() {
+    const diffData = objectPath.get(this.config, "addons.filetreediff.diff");
+    const currentUrl = this.getCurrentPageUrl();
+    const toOptions = (files, group, mark) =>
+      files.map((f) => ({
+        value: f.urls.current,
+        label: `${mark} ${f.filename}`,
+        group,
+      }));
+    return html`
+      <readthedocs-listbox
+        class="files"
+        label="Changed files"
+        placeholder="Files changed"
+        .options=${[
+          ...toOptions(diffData.added, "Added", "+"),
+          ...toOptions(diffData.modified, "Changed", "±"),
+        ]}
+        .value=${currentUrl}
+        @change=${this.handleFileChange}
+      ></readthedocs-listbox>
+    `;
   }
-
-  renderFileFilter() {
-    const all = super.getDiffFiles();
-    if (all.added.length + all.modified.length <= FILTER_THRESHOLD) {
-      return nothing;
-    }
-    return html`<input
-      class="file-filter"
-      type="search"
-      placeholder="Filter files"
-      aria-label="Filter changed files"
-      autocomplete="off"
-      .value=${this.fileFilter}
-      @input=${this._onFilterInput}
-    />`;
-  }
-
-  _onFilterInput = (e) => {
-    this.fileFilter = e.target.value;
-  };
 }
 
 customElements.define(
