@@ -403,6 +403,69 @@
   display: block;
 }
 
+/* "A newer build is available", above any other notification. */
+.build-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75em;
+  padding: 0.5em 0.75em 0.6em 0.6em;
+  font-size: 0.95em;
+  line-height: 1.35em;
+}
+
+.build-notice + readthedocs-notification-panel {
+  display: block;
+  border-top: 1px solid var(--readthedocs-flyout-v2-divider-color);
+}
+
+.build-notice > svg {
+  grid-row: 1 / span 2;
+  width: 1.2em;
+  height: 1.4em;
+  margin-top: 0.15em;
+  color: var(--readthedocs-flyout-v2-active-color);
+}
+
+.build-notice > .title {
+  font-weight: 600;
+  color: var(--readthedocs-flyout-v2-item-link-color);
+}
+
+.build-notice > .content {
+  color: var(--readthedocs-flyout-v2-muted-color);
+}
+
+.build-notice a {
+  color: var(--readthedocs-flyout-v2-active-color);
+  text-decoration: none;
+}
+
+.build-notice a:hover {
+  text-decoration: underline;
+}
+
+.build-notice .refresh {
+  display: block;
+  margin-top: 0.5em;
+  padding: 0.3em 0.8em;
+  border: 0;
+  border-radius: 0.25em;
+  background-color: var(--readthedocs-flyout-v2-active-color);
+  color: var(--readthedocs-flyout-v2-background-color);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.build-notice .refresh:hover {
+  filter: brightness(1.1);
+}
+
+.build-notice .refresh:focus-visible {
+  outline: 2px solid var(--readthedocs-flyout-v2-item-link-color);
+  outline-offset: 2px;
+}
+
 .container.top-right .bell-dropdown,
 .container.bottom-right .bell-dropdown {
   left: auto;

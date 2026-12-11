@@ -3,6 +3,7 @@ import { library, icon } from "@fortawesome/fontawesome-svg-core";
 import {
   faArrowUpRightFromSquare,
   faBars,
+  faArrowsRotate,
   faBell,
   faFileLines,
   faGear,
@@ -24,6 +25,7 @@ import {
   getLinkWithFilename,
 } from "./utils";
 import { ADDONS_V2_PARAM } from "./addons-v2-loader";
+import { BuildWatcher } from "./build-watcher";
 import {
   EVENT_READTHEDOCS_FLYOUT_HIDE,
   EVENT_READTHEDOCS_FLYOUT_PANEL_SET,
@@ -97,6 +99,7 @@ export class FlyoutV2Element extends LitElement {
     activePanel: { state: true },
     hamburgerOpen: { state: true },
     hasNotification: { state: true },
+    newBuild: { state: true },
     notificationsOpen: { state: true },
     collapsed: { state: true },
     autoHide: { state: true },
@@ -115,6 +118,9 @@ export class FlyoutV2Element extends LitElement {
     this.hamburgerOpen = false;
     this._openListboxes = new Set();
     this.hasNotification = false;
+    // The build that replaced the one this page came from, once there is one.
+    this.newBuild = null;
+    this._buildWatcher = new BuildWatcher({ onNewBuild: this._onNewBuild });
     this.notificationsOpen = false;
     this.collapsed = false;
     this.autoHide = true;
@@ -126,7 +132,7 @@ export class FlyoutV2Element extends LitElement {
 
     library.add(faArrowUpRightFromSquare);
     library.add(faBars);
-    library.add(faBell);
+    library.add(faBell, faArrowsRotate);
     library.add(faFileLines);
     library.add(faGear);
     library.add(faHammer);
@@ -136,6 +142,7 @@ export class FlyoutV2Element extends LitElement {
 
     this.iconBars = icon(faBars, { classes: ["icon"] });
     this.iconBell = icon(faBell, { classes: ["icon"] });
+    this.iconRefresh = icon(faArrowsRotate, { classes: ["icon"] });
     this.iconExternalLink = icon(faArrowUpRightFromSquare, {
       classes: ["icon"],
     });
@@ -197,6 +204,9 @@ export class FlyoutV2Element extends LitElement {
     this.autoHide = stored.autoHide !== false;
 
     this.activePanel = this._initialPanel(stored.activePanel);
+
+    this.newBuild = null;
+    this._startBuildWatcher();
 
     this._cancelCollapse();
     this._scheduleCollapse();
@@ -375,6 +385,58 @@ export class FlyoutV2Element extends LitElement {
       }
     }
   };
+
+  // ---- New builds ----
+  // The docs can be rebuilt while a page is open: a pull request gets another
+  // commit, a version is rebuilt. The bar asks the API now and then and offers
+  // a refresh when the page is out of date.
+
+  _startBuildWatcher() {
+    if (this.config && this.isConnected && !this.newBuild) {
+      this._buildWatcher.start(this.config);
+    }
+  }
+
+  // Worth interrupting for once: bring the bar back and open the bell. It
+  // stays until the reader refreshes or clicks away, then the dot carries it.
+  _onNewBuild = (build) => {
+    this.newBuild = build;
+    clearTimeout(this._notificationTimer);
+    this._closeListboxes();
+    this.hamburgerOpen = false;
+    this.notificationsOpen = true;
+    this._cancelCollapse();
+  };
+
+  _reload() {
+    window.location.reload();
+  }
+
+  _onRefreshClick = () => this._reload();
+
+  renderNewBuild() {
+    if (!this.newBuild) {
+      return nothing;
+    }
+    const buildUrl = objectPath.get(this.newBuild, "urls.build");
+    return html`
+      <div class="build-notice">
+        ${this.iconRefresh.node[0]}
+        <div class="title">A newer build of these docs is available</div>
+        <div class="content">
+          This page was built before
+          ${
+            buildUrl
+              ? html`<a href="${buildUrl}">the latest build</a>`
+              : "the latest build"
+          }.
+          <button class="refresh" @click=${this._onRefreshClick}>
+            Refresh this page
+          </button>
+        </div>
+      </div>
+    `;
+  }
 
   // Returns whether this is the first time this session.
   _markNotificationSeen() {
@@ -772,7 +834,7 @@ export class FlyoutV2Element extends LitElement {
   }
 
   renderNotifications() {
-    if (!this._notificationsEnabled) {
+    if (!this._notificationsEnabled && !this.newBuild) {
       return nothing;
     }
     // The panel is always mounted so it can report whether there is
@@ -780,7 +842,7 @@ export class FlyoutV2Element extends LitElement {
     return html`
       <div
         class=${classMap({ "bell-wrap": true, open: this.notificationsOpen })}
-        ?hidden=${!this.hasNotification}
+        ?hidden=${!this.hasNotification && !this.newBuild}
       >
         <button
           class="bell"
@@ -792,10 +854,17 @@ export class FlyoutV2Element extends LitElement {
           ${this.iconBell.node[0]}
         </button>
         <div class="bell-dropdown" role="status">
-          <readthedocs-notification-panel
-            .config=${this.config}
-            @readthedocs-notification-panel-change=${this._onNotificationChange}
-          ></readthedocs-notification-panel>
+          ${this.renderNewBuild()}
+          ${
+            this._notificationsEnabled
+              ? html`<readthedocs-notification-panel
+                  .config=${this.config}
+                  @readthedocs-notification-panel-change=${
+                    this._onNotificationChange
+                  }
+                ></readthedocs-notification-panel>`
+              : nothing
+          }
         </div>
       </div>
     `;
@@ -901,6 +970,7 @@ export class FlyoutV2Element extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    this._startBuildWatcher();
     document.addEventListener(
       EVENT_READTHEDOCS_FLYOUT_SHOW,
       this._onFlyoutShow,
@@ -922,6 +992,7 @@ export class FlyoutV2Element extends LitElement {
   }
 
   disconnectedCallback() {
+    this._buildWatcher.stop();
     clearTimeout(this._notificationTimer);
     clearTimeout(this._hideTimer);
     clearTimeout(this._revealTimer);

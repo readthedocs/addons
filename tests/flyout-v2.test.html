@@ -296,6 +296,48 @@
             ).to.not.equal(flyoutV2.PANEL_SETTINGS);
           });
 
+          it("offers a refresh under the bell when a newer build lands", async () => {
+            const element = await render(config);
+            const wrap = () => root(element).querySelector(".bell-wrap");
+            // No notifications on this project: no bell until there is news.
+            expect(wrap()).to.not.exist;
+
+            element.collapsed = true;
+            element._buildWatcher.onNewBuild({
+              id: 2,
+              urls: { build: "https://readthedocs.org/projects/p/builds/2/" },
+            });
+            await elementUpdated(element);
+
+            // The bar comes back with the notice open.
+            expect(element.collapsed).to.be.false;
+            expect(wrap().hidden).to.be.false;
+            expect(wrap().classList.contains("open")).to.be.true;
+            const notice = root(element).querySelector(".build-notice");
+            expect(notice.textContent).to.contain("newer build");
+            expect(notice.querySelector("a").href).to.equal(
+              "https://readthedocs.org/projects/p/builds/2/",
+            );
+
+            let reloads = 0;
+            element._reload = () => reloads++;
+            notice.querySelector("button.refresh").click();
+            expect(reloads).to.equal(1);
+          });
+
+          it("watches for builds only while it is on the page", async () => {
+            const element = await render(config);
+            expect(element._buildWatcher._running).to.be.false;
+
+            config.builds = { current: { id: 1, urls: {} } };
+            element.loadConfig(config);
+            expect(element._buildWatcher._running).to.be.true;
+            expect(element._buildWatcher.buildId).to.equal(1);
+
+            element.remove();
+            expect(element._buildWatcher._running).to.be.false;
+          });
+
           it("announces a notification once per session under the bell", async () => {
             let element = await render(withPullRequestNotification(config));
             const panel = root(element).querySelector(

@@ -122,6 +122,12 @@ replaced.
   bar was called busted. It is now a card detached from the bar, exactly as
   wide as the bar, with the notification filling it (review feedback).
 
+- **Tell the reader when the page is out of date.** The bar polls the Addons
+  API for a build newer than the one that produced the page and shows
+  "Refresh this page" under the bell. It must poll often while a build is
+  running and seldom when none is (Eric's words: "frequently when there's an
+  active build and less frequently when there's no active build").
+
 ### Motion and layout
 
 - **Nothing may jump.** A fixed/remembered bar width was rejected as busted.
@@ -163,6 +169,10 @@ These were judgment calls made to fill gaps. They are fair game to change.
   Settings is never the remembered view.
 - The notification opens by itself once per browser session for 8 seconds;
   afterwards only the bell's dot shows.
+- The build watcher (`src/build-watcher.js`) polls every 15 seconds while a
+  build is running and every 5 minutes otherwise, never from a hidden tab,
+  and stops once it has found a newer build. It compares `builds.current.id`.
+  The new-build notice stays open until the reader clicks away.
 - Escape closes what is open, then clears the search box. It never switches
   view.
 - Outside the main view a search button jumps back to the search box.
@@ -181,6 +191,17 @@ These were judgment calls made to fill gaps. They are fair game to change.
 
 ## Known gaps
 
+- **The fast polling rate has no signal to act on yet.** The Addons API only
+  sends `builds.current` (the build behind the page). The watcher reads a
+  running build from `builds.latest.state.code`, a field the backend does not
+  send. Until it does, every page polls at the 5 minute rate. The field name
+  is one constant, `LATEST_BUILD_PATH`.
+- The Addons API response is cached by the browser for 20 minutes
+  (`max-age=1200`), so the watcher fetches with `cache: "no-store"` and
+  relies on the CDN copy being replaced when a build finishes. That purge
+  has not been confirmed.
+- Every open, visible tab polls. Nobody has sized that load for a full
+  rollout; restricting it to pull request builds is the obvious lever.
 - The list box shows its list with the Popover API (so the bar's sideways
   scrolling cannot clip it). Browsers without it get a button that opens
   nothing; there is no fallback.
@@ -206,6 +227,7 @@ These were judgment calls made to fill gaps. They are fair game to change.
 | `src/search-panel.js`, `.css`                                                                                                         | The always-visible search box. Its results card is positioned against the bar, not the panel.        |
 | `src/filetreediff-panel.js`, `.css`                                                                                                   | Subclass of `FileTreeDiffElement`; swaps in list boxes for the base version and the files via hooks. |
 | `src/listbox.js`, `.css`                                                                                                              | The dropdown used everywhere in the bar. Tells the bar when it opens so the bar stays put.           |
+| `src/build-watcher.js`                                                                                                                | Polls the Addons API for a newer build. No UI; the bar renders the notice under the bell.            |
 | `src/notification-panel.js`, `.css`                                                                                                   | Subclass of `NotificationElement`; the bar decides when it shows.                                    |
 | `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                        | Small hooks added for the panels. Classic behaviour is unchanged.                                    |
 | `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                            | The opt-in check and hand-off, and the two bundles' entry points.                                    |

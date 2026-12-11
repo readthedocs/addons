@@ -1,0 +1,151 @@
+<html>
+  <head>
+    <meta name="readthedocs-project-slug" content="project" />
+    <meta name="readthedocs-version-slug" content="latest" />
+  </head>
+  <body>
+    <script type="module">
+      import { expect } from "@open-wc/testing";
+      import { runTests } from "@web/test-runner-mocha";
+      import {
+        BuildWatcher,
+        hasActiveBuild,
+        POLL_DELAY_ACTIVE,
+        POLL_DELAY_IDLE,
+      } from "../src/build-watcher";
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      const configFor = (id, latestState) => ({
+        builds: {
+          current: { id, urls: { build: `https://app/builds/${id}/` } },
+          ...(latestState
+            ? { latest: { id: id + 1, state: { code: latestState } } }
+            : {}),
+        },
+      });
+
+      // A watcher fed from a queue of API answers, with short delays.
+      const watch = (answers, options = {}) => {
+        const requests = [];
+        const found = [];
+        const watcher = new BuildWatcher({
+          onNewBuild: (build) => found.push(build),
+          fetchConfig: (url) => {
+            requests.push(url);
+            const answer = answers.length > 1 ? answers.shift() : answers[0];
+            return answer instanceof Error
+              ? Promise.reject(answer)
+              : Promise.resolve(answer);
+          },
+          activeDelay: 20,
+          idleDelay: 200,
+          ...options,
+        });
+        return { watcher, requests, found };
+      };
+
+      runTests(() => {
+        describe("Build watcher", () => {
+          it("knows a running build from a finished one", () => {
+            expect(hasActiveBuild(configFor(1))).to.be.false;
+            expect(hasActiveBuild(configFor(1, "finished"))).to.be.false;
+            expect(hasActiveBuild(configFor(1, "cancelled"))).to.be.false;
+            for (const state of ["triggered", "cloning", "building"]) {
+              expect(hasActiveBuild(configFor(1, state))).to.be.true;
+            }
+          });
+
+          it("polls far more often while a build is running", () => {
+            expect(POLL_DELAY_ACTIVE * 10).to.be.at.most(POLL_DELAY_IDLE);
+
+            const { watcher } = watch([configFor(1)]);
+            watcher.start(configFor(1, "building"));
+            expect(watcher.delay).to.equal(20);
+            watcher.start(configFor(1));
+            expect(watcher.delay).to.equal(200);
+            watcher.stop();
+          });
+
+          it("reports a newer build once, then stops asking", async () => {
+            const { watcher, requests, found } = watch([
+              configFor(1, "building"),
+              configFor(2, "finished"),
+            ]);
+            watcher.start(configFor(1, "building"));
+            await sleep(120);
+
+            expect(found).to.deep.equal([
+              { id: 2, urls: { build: "https://app/builds/2/" } },
+            ]);
+            expect(requests.length).to.equal(2);
+          });
+
+          it("asks with the page's project and version, not its URL", async () => {
+            const { watcher, requests } = watch([configFor(1)]);
+            watcher.start(configFor(1));
+            await watcher.check();
+            watcher.stop();
+
+            const url = new URL(requests[0], window.location.href);
+            expect(url.pathname).to.equal("/_/addons/");
+            expect(url.searchParams.get("project-slug")).to.equal("project");
+            expect(url.searchParams.get("version-slug")).to.equal("latest");
+            expect(url.searchParams.has("url")).to.be.false;
+          });
+
+          it("slows down when the build finishes without replacing the page's", async () => {
+            const { watcher, requests } = watch([configFor(1, "cancelled")]);
+            watcher.start(configFor(1, "building"));
+            await sleep(100);
+            watcher.stop();
+
+            // One quick check, then back to the idle pace.
+            expect(requests.length).to.equal(1);
+            expect(watcher.active).to.be.false;
+          });
+
+          it("keeps going at the idle pace when the API fails", async () => {
+            const { watcher, requests, found } = watch([new Error("boom")]);
+            watcher.start(configFor(1, "building"));
+            await sleep(100);
+
+            expect(requests.length).to.equal(1);
+            expect(watcher.delay).to.equal(200);
+            expect(found).to.deep.equal([]);
+            watcher.stop();
+          });
+
+          it("does not ask while the tab is hidden, and catches up after", async () => {
+            const { watcher, requests } = watch([configFor(1, "building")]);
+            let hidden = true;
+            Object.defineProperty(document, "hidden", {
+              configurable: true,
+              get: () => hidden,
+            });
+            try {
+              watcher.start(configFor(1, "building"));
+              await sleep(80);
+              expect(requests.length).to.equal(0);
+
+              hidden = false;
+              document.dispatchEvent(new Event("visibilitychange"));
+              await sleep(10);
+              expect(requests.length).to.equal(1);
+            } finally {
+              watcher.stop();
+              delete document.hidden;
+            }
+          });
+
+          it("does nothing without a build to compare with", async () => {
+            const { watcher, requests } = watch([configFor(1)]);
+            watcher.start({ builds: {} });
+            await sleep(60);
+            expect(requests.length).to.equal(0);
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
