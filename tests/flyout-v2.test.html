@@ -523,33 +523,76 @@
             ).to.be.true;
           });
 
-          it("slides away leaving a handle, and comes back on hover or focus", async () => {
+          it("slides away leaving a line and a pull tab", async () => {
             const element = await render(config);
             const container = root(element).querySelector(".container");
             const settle = () =>
-              container.getAnimations().forEach((a) => a.finish());
+              container
+                .getAnimations({ subtree: true })
+                .forEach((a) => a.finish());
 
             element._minimise();
             await elementUpdated(element);
             settle();
             expect(container.classList.contains("collapsed")).to.be.true;
-            // Only a thin handle stays on screen.
-            const handle = container.getBoundingClientRect().bottom;
-            expect(handle).to.be.above(0);
-            expect(handle).to.be.below(15);
+            // Only a thin line of the bar stays on screen ...
+            const line = container.getBoundingClientRect().bottom;
+            expect(line).to.be.above(0);
+            expect(line).to.be.below(5);
+            // ... and the pull tab below it is a real target.
+            const tab = getComputedStyle(container, "::after");
+            expect(tab.opacity).to.equal("1");
+            expect(tab.pointerEvents).to.equal("auto");
+          });
 
+          it("waits for a resting mouse before coming back", async () => {
+            const element = await render(config);
+            const container = root(element).querySelector(".container");
+            element._minimise();
+            await elementUpdated(element);
+
+            container.dispatchEvent(
+              new PointerEvent("pointerenter", { pointerType: "mouse" }),
+            );
             container.dispatchEvent(new Event("mouseenter"));
             await elementUpdated(element);
-            settle();
-            expect(container.classList.contains("collapsed")).to.be.false;
-            expect(container.getBoundingClientRect().top).to.equal(0);
+            expect(element.collapsed).to.be.true;
 
-            // Keyboard: tabbing into the hidden bar brings it back.
+            // Passing by: leaving before the delay keeps it hidden.
+            container.dispatchEvent(new Event("mouseleave"));
+            await sleep(250);
+            expect(element.collapsed).to.be.true;
+
+            // Resting on it brings it back.
+            container.dispatchEvent(
+              new PointerEvent("pointerenter", { pointerType: "mouse" }),
+            );
+            container.dispatchEvent(new Event("mouseenter"));
+            await sleep(250);
+            expect(element.collapsed).to.be.false;
+          });
+
+          it("comes back at once on a tap or keyboard focus", async () => {
+            const element = await render(config);
+            const container = root(element).querySelector(".container");
+
+            element._minimise();
+            await elementUpdated(element);
+            container.dispatchEvent(
+              new PointerEvent("pointerenter", { pointerType: "touch" }),
+            );
+            container.dispatchEvent(new Event("mouseenter"));
+            expect(element.collapsed).to.be.false;
+
+            element._minimise();
+            await elementUpdated(element);
+            container.click();
+            expect(element.collapsed).to.be.false;
+
             element._minimise();
             await elementUpdated(element);
             container.dispatchEvent(new Event("focusin"));
-            await elementUpdated(element);
-            expect(container.classList.contains("collapsed")).to.be.false;
+            expect(element.collapsed).to.be.false;
           });
 
           it("minimises when asked to hide", async () => {

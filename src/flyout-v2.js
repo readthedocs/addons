@@ -55,6 +55,10 @@ const DEFAULT_THEME = "dark";
 
 // With auto-hide on: idle time before the bar slides away.
 const AUTO_HIDE_DELAY = 4000;
+// How long a mouse rests on the hidden bar's handle before it comes back, so
+// heading for the browser's tabs past the top edge does not pull it down.
+// Keep in step with the hover transition-delay in flyout-v2.css.
+const REVEAL_DELAY = 150;
 // How long a notification stays open under the bell before folding away.
 const NOTIFICATION_SHOW_DELAY = 8000;
 // The notification opens by itself once per browser session.
@@ -110,6 +114,8 @@ export class FlyoutV2Element extends LitElement {
     this.autoHide = true;
     this.autoHideDelay = AUTO_HIDE_DELAY;
     this._hideTimer = null;
+    this._revealTimer = null;
+    this._pointerType = null;
     this._prefersLight = window.matchMedia("(prefers-color-scheme: light)");
 
     library.add(faArrowUpRightFromSquare);
@@ -292,8 +298,36 @@ export class FlyoutV2Element extends LitElement {
 
   _cancelCollapse = () => {
     clearTimeout(this._hideTimer);
+    clearTimeout(this._revealTimer);
     this._hideTimer = null;
     this.collapsed = false;
+  };
+
+  // Touch and pen bring the hidden bar back at once; a mouse has to rest on
+  // the handle for a moment first.
+  _onPointerEnter = (e) => {
+    this._pointerType = e.pointerType;
+  };
+
+  _onMouseEnter = () => {
+    if (this.collapsed && this._pointerType === "mouse") {
+      clearTimeout(this._revealTimer);
+      this._revealTimer = setTimeout(this._cancelCollapse, REVEAL_DELAY);
+      return;
+    }
+    this._cancelCollapse();
+  };
+
+  _onMouseLeave = () => {
+    clearTimeout(this._revealTimer);
+    this._scheduleCollapse();
+  };
+
+  // A tap on the handle.
+  _onContainerClick = () => {
+    if (this.collapsed) {
+      this._cancelCollapse();
+    }
   };
 
   _minimise = () => {
@@ -824,8 +858,10 @@ export class FlyoutV2Element extends LitElement {
       <div
         class=${classMap(classes)}
         @keydown=${this._onKeydown}
-        @mouseenter=${this._cancelCollapse}
-        @mouseleave=${this._scheduleCollapse}
+        @pointerenter=${this._onPointerEnter}
+        @mouseenter=${this._onMouseEnter}
+        @mouseleave=${this._onMouseLeave}
+        @click=${this._onContainerClick}
         @focusin=${this._cancelCollapse}
         @focusout=${this._scheduleCollapse}
       >
@@ -886,6 +922,7 @@ export class FlyoutV2Element extends LitElement {
   disconnectedCallback() {
     clearTimeout(this._notificationTimer);
     clearTimeout(this._hideTimer);
+    clearTimeout(this._revealTimer);
     document.removeEventListener(
       EVENT_READTHEDOCS_FLYOUT_SHOW,
       this._onFlyoutShow,

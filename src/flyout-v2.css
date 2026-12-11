@@ -12,8 +12,9 @@
      * grows to the right, so the hamburger never moves. Half the width of
      * the default addon centres it. */
     --readthedocs-flyout-v2-center-offset: 14em;
-    /* How much of the bar stays visible as a handle when it auto-hides. */
-    --readthedocs-flyout-v2-handle-size: 0.6em;
+    /* When the bar auto-hides, this much of it stays along the screen
+     * edge as a line, with a pull tab in its middle. */
+    --readthedocs-flyout-v2-handle-size: 3px;
     /* Gap between the bar and the screen edges it does not sit on. */
     --readthedocs-flyout-v2-edge-offset: 1em;
     /* Gap between the bar and the cards that drop out of it. */
@@ -27,6 +28,10 @@
     --readthedocs-flyout-v2-field-background-color: rgba(255, 255, 255, 0.1);
     --readthedocs-flyout-v2-item-link-color: rgb(252, 252, 252);
     --readthedocs-flyout-v2-divider-color: #413d3d;
+    /* The line left along the edge while the bar is hidden. */
+    --readthedocs-flyout-v2-handle-color: var(
+      --readthedocs-flyout-v2-background-color
+    );
   }
 }
 
@@ -43,6 +48,8 @@
   --readthedocs-flyout-v2-field-background-color: rgba(0, 0, 0, 0.06);
   --readthedocs-flyout-v2-item-link-color: rgb(24, 24, 24);
   --readthedocs-flyout-v2-divider-color: rgb(224, 224, 224);
+  /* The bar's own white would vanish against a white page. */
+  --readthedocs-flyout-v2-handle-color: rgb(190, 190, 190);
 }
 
 /* The logo mark is white; flip it on light backgrounds. */
@@ -141,9 +148,10 @@
 }
 
 /* ---- Auto-hide ----
- * The bar slides out of view leaving a handle; hovering or focusing the
- * handle slides it back. The collapse is delayed slightly so the bar does
- * not vanish the instant the pointer leaves it. */
+ * The bar slides out of view, leaving a thin line along the screen edge and
+ * a pull tab in its middle. Hovering (after a short rest), tapping or
+ * tabbing into it brings the bar back. The slide away waits a moment so the
+ * bar does not vanish the instant the pointer leaves it. */
 
 .container.collapsed {
   --readthedocs-flyout-v2-ty: calc(
@@ -160,14 +168,33 @@
   );
 }
 
-.container.collapsed:hover,
+/* While hidden: no shadow under the line, and the line takes the handle
+ * colour. */
+.container.collapsed:not(:hover):not(:focus-within) {
+  box-shadow: inset 0 calc(-1 * var(--readthedocs-flyout-v2-handle-size)) 0
+    var(--readthedocs-flyout-v2-handle-color);
+}
+
+.container.collapsed.bottom-left:not(:hover):not(:focus-within),
+.container.collapsed.bottom-right:not(:hover):not(:focus-within) {
+  box-shadow: inset 0 var(--readthedocs-flyout-v2-handle-size) 0
+    var(--readthedocs-flyout-v2-handle-color);
+}
+
+/* A mouse has to rest on the handle briefly (REVEAL_DELAY in the JS), so
+ * passing over the top edge on the way to the browser's tabs does not pull
+ * the bar down. Keyboard focus brings it back at once. */
+.container.collapsed:hover {
+  --readthedocs-flyout-v2-ty: 0;
+  transition-delay: 0.15s;
+}
+
 .container.collapsed:focus-within {
   --readthedocs-flyout-v2-ty: 0;
   transition-delay: 0s;
 }
 
-/* While hidden, the contents fade out so the handle is just the bar's edge
- * and the grip, with no half-visible controls peeking through. */
+/* While hidden, the contents fade out so only the line and the tab show. */
 .container > * {
   transition: opacity 0.25s ease;
 }
@@ -183,34 +210,83 @@
   transition-delay: 0s;
 }
 
-/* Grip mark on the handle edge so the collapsed bar reads as pullable. */
+/* The pull tab: about 24px tall with the line, a comfortable touch target,
+ * with a grip mark so it reads as something to pull. */
 .container::after {
   content: "";
   position: absolute;
   left: 50%;
-  width: 2em;
-  height: 3px;
-  border-radius: 2px;
-  background-color: var(--readthedocs-flyout-v2-muted-color);
-  opacity: 0;
+  box-sizing: border-box;
+  width: 4.4em;
+  height: 1.55em;
   transform: translateX(-50%);
+  background-color: var(--readthedocs-flyout-v2-background-color);
+  background-image: linear-gradient(
+    var(--readthedocs-flyout-v2-muted-color),
+    var(--readthedocs-flyout-v2-muted-color)
+  );
+  background-size: 1.8em 3px;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 1px solid var(--readthedocs-flyout-v2-divider-color);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s ease;
-}
-
-.container.collapsed::after {
-  opacity: 0.6;
 }
 
 .container.top-center::after,
 .container.top-left::after,
 .container.top-right::after {
-  bottom: 2px;
+  top: 100%;
+  border-top: none;
+  border-radius: 0 0 0.6em 0.6em;
 }
 
 .container.bottom-left::after,
 .container.bottom-right::after {
-  top: 2px;
+  bottom: 100%;
+  border-bottom: none;
+  border-radius: 0.6em 0.6em 0 0;
+}
+
+.container.collapsed::after {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0.5s;
+}
+
+.container.collapsed:hover::after,
+.container.collapsed:focus-within::after {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+/* An invisible strip along the edge, the width of the bar, so the mouse
+ * finds the handle anywhere along the line: the screen edge stops the
+ * pointer, which makes it an easy target. */
+.container::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  pointer-events: none;
+}
+
+.container.top-center::before,
+.container.top-left::before,
+.container.top-right::before {
+  top: 100%;
+}
+
+.container.bottom-left::before,
+.container.bottom-right::before {
+  bottom: 100%;
+}
+
+.container.collapsed::before {
+  pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

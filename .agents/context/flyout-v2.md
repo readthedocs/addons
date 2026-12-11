@@ -62,12 +62,23 @@ replaced.
   logo; the logo is fine.)
 - **No explicit fold/minimise button.** It was tried at two positions and
   removed as weird. The bar hides by itself (see below).
-- **Auto-hide slides the bar away completely, leaving a thin handle**
-  (review feedback). A folded tab showing the logo and version replaced
-  this for a while and was removed: the version on it is not useful
-  information while the reader is not using the bar. Do not bring the tab
-  back. The handle is the original implementation, restored from
-  `53062a0`.
+- **Auto-hide slides the bar away, leaving a 3px line along the edge and a
+  pull tab in its middle** (review feedback). A folded tab showing the logo
+  and version was tried and removed: the version is not useful while the
+  reader is not using the bar. Do not bring the version tab back. The first
+  implementation left an 8px slice of the bar with a grip (`53062a0`);
+  five variants were compared side by side and this one was chosen:
+  - The line shows where the bar lives and covers only 3px of the page. In
+    the light theme it uses `--readthedocs-flyout-v2-handle-color`, since
+    the bar's white disappears on a white page.
+  - The tab is about 24px tall with the line, the WCAG 2.5.8 minimum
+    target, so the hidden bar is reachable on touch screens.
+  - An invisible 8px strip under the whole line catches the mouse anywhere
+    along it (the screen edge stops the pointer, so it is easy to hit).
+  - A mouse must rest 150ms before the bar comes back (`REVEAL_DELAY`, and
+    the matching hover `transition-delay` in the CSS), so passing the top
+    edge on the way to the browser's tabs does not pull it down. A tap or
+    keyboard focus brings it back at once.
 
 ### Dropdowns and settings
 
@@ -122,10 +133,7 @@ replaced.
 
 These were judgment calls made to fill gaps. They are fair game to change.
 
-- Auto-hide is on by default (the issue asks for it). The 0.6em handle is
-  a small target on touch screens; a tap on it does bring the bar back,
-  but if that proves hard to hit, make the handle taller rather than
-  bringing the tab back.
+- Auto-hide is on by default (the issue asks for it).
 - The hamburger opens on click only. Hover-to-open caused a run of bugs and
   was dropped after a UX review.
 - A pull request build opens on Changed files when nothing is remembered.
