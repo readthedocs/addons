@@ -767,30 +767,45 @@ export class FlyoutV2Element extends LitElement {
     `;
   }
 
-  // ---- Switching addons ----
-  // Every view shares one width (--readthedocs-flyout-v2-width), so a
-  // switch only fades the new content in.
+  // ---- Width changes ----
+  // The bar is sized by its content. Switching addons animates from the
+  // old width to the new one instead of jumping.
 
   willUpdate(changedProperties) {
-    this._panelSwitched =
-      changedProperties.has("activePanel") && this.hasUpdated;
+    if (changedProperties.has("activePanel") && this.hasUpdated) {
+      this._widthBefore = this._container()?.getBoundingClientRect().width;
+    }
   }
 
-  async updated() {
-    if (
-      !this._panelSwitched ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+  async updated(changedProperties) {
+    if (!changedProperties.has("activePanel") || !this._widthBefore) {
       return;
     }
-    this._panelSwitched = false;
-    const content = this._container().querySelector(".bar-content");
-    // An addon that is its own element renders after this one.
+    const before = this._widthBefore;
+    this._widthBefore = null;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const container = this._container();
+    const content = container.querySelector(".bar-content");
+    // An addon that is its own element renders after this one. Measuring
+    // before it has would animate towards an empty bar and then snap.
     await content.firstElementChild?.updateComplete;
-    content.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: 200,
-      easing: "ease",
-    });
+    const after = container.getBoundingClientRect().width;
+
+    const timing = { duration: 200, easing: "ease" };
+    content.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    if (before === after) {
+      return;
+    }
+    container.classList.add("resizing");
+    const animation = container.animate(
+      [{ width: `${before}px` }, { width: `${after}px` }],
+      timing,
+    );
+    animation.onfinish = animation.oncancel = () =>
+      container.classList.remove("resizing");
   }
 
   render() {

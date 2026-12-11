@@ -8,10 +8,10 @@
     );
     --readthedocs-flyout-v2-line-height: 1.4em;
     --readthedocs-flyout-v2-row-height: 2.4em;
-    /* Every view shares this width, so switching addons never moves the
-     * hamburger, the bell or the logo. It fits the widest view; a view
-     * that is wider still scrolls sideways inside the bar. */
-    --readthedocs-flyout-v2-width: 56em;
+    /* Top-center anchors its left edge this far left of the middle and
+     * grows to the right, so the hamburger never moves. Half the width of
+     * the default addon centres it. */
+    --readthedocs-flyout-v2-center-offset: 14em;
     /* How much of the bar stays visible as a handle when it auto-hides. */
     --readthedocs-flyout-v2-handle-size: 0.6em;
     /* Gap between the bar and the screen edges it does not sit on. */
@@ -60,7 +60,6 @@
   align-items: flex-start;
   gap: 0.25em;
   padding-right: 0.5em;
-  width: var(--readthedocs-flyout-v2-width);
   max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
   font-family: var(--readthedocs-flyout-v2-font-family);
   font-size: var(--readthedocs-flyout-v2-font-size);
@@ -81,8 +80,11 @@
 
 .container.top-center {
   top: 0;
-  left: 50%;
-  translate: -50% 0;
+  left: calc(50% - var(--readthedocs-flyout-v2-center-offset));
+  max-width: calc(
+    50vw + var(--readthedocs-flyout-v2-center-offset) -
+      var(--readthedocs-flyout-v2-edge-offset)
+  );
 }
 
 .container.top-left {
@@ -125,11 +127,16 @@
   right: var(--readthedocs-flyout-v2-edge-offset);
 }
 
-/* Narrow screens: the bar may use the whole width; content that still does
- * not fit scrolls sideways. */
+/* Narrow screens: every position hugs the anchored side and may use the
+ * whole width; content that still does not fit scrolls sideways. */
 @media (max-width: 600px) {
   .container {
     --readthedocs-flyout-v2-edge-offset: 0.5em;
+  }
+
+  .container.top-center {
+    left: var(--readthedocs-flyout-v2-edge-offset);
+    max-width: calc(100vw - 2 * var(--readthedocs-flyout-v2-edge-offset));
   }
 }
 
@@ -418,7 +425,6 @@
 
 .bar-content {
   display: flex;
-  flex: 1;
   align-items: center;
   gap: 0.4em;
   min-height: var(--readthedocs-flyout-v2-row-height);
@@ -432,6 +438,11 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+}
+
+/* While the width animates between two addons. */
+.container.resizing {
+  overflow: hidden;
 }
 
 .bar-select {

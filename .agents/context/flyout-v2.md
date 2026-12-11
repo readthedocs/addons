@@ -60,7 +60,6 @@ replaced.
   classic bar's bright filled ⓘ was replaced with a quiet "?" in the style of
   the bar's other icons. (This was first misread as a complaint about the
   logo; the logo is fine.)
-- **At top-center the bar is centred** (review feedback).
 - **No explicit fold/minimise button.** It was tried at two positions and
   removed as weird. The bar hides by itself (see below).
 - **Auto-hide slides the bar away completely, leaving a thin handle**
@@ -92,13 +91,11 @@ replaced.
 
 ### Motion and layout
 
-- **Nothing may jump.** An earlier fixed/remembered width was rejected as
-  busted, and the bar became content-sized, growing in one direction only.
-  Later review feedback replaced that with **one fixed width for every
-  view** (`--readthedocs-flyout-v2-width`, sized to the widest view), so
-  switching addons moves nothing at all. A view that is wider still scrolls
-  sideways inside the bar; a narrower one (Settings) leaves space before
-  the bell.
+- **Nothing may jump.** A fixed/remembered bar width was rejected as busted.
+  The agreed pattern: the bar is content-sized and **grows in one direction
+  only**, so the hamburger never moves; width changes animate. One fixed
+  width for every view was tried again in review and reverted: narrow
+  views such as Settings were left with a lot of empty space.
 - **Janky transitions are not acceptable**, and they must be checked frame by
   frame, not from still screenshots. See "How to check your work".
 - **At the bottom of the screen everything opens upward.** This came from a
@@ -138,7 +135,7 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - Escape closes what is open, then clears the search box. It never switches
   view.
 - Outside the main view a search button jumps back to the search box.
-- Under 600px the bar fills the width and scrolls sideways if it must.
+- Under 600px the bar hugs its side and scrolls sideways if it must.
 - The main view's entry in the list is called "Search & build details".
   Eric proposed "Build details" for the earlier search-less view.
 

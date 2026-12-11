@@ -430,7 +430,7 @@
             root(element).activeElement.blur();
           });
 
-          it("keeps one width for every view", async () => {
+          it("grows in one direction and animates the width change", async () => {
             const element = await render(config);
             const container = root(element).querySelector(".container");
             const trigger = root(element).querySelector(".hamburger-trigger");
@@ -438,15 +438,18 @@
             const widthBefore = container.getBoundingClientRect().width;
 
             await pick(element, "Settings");
-            await sleep(30);
 
-            expect(container.getBoundingClientRect().width).to.equal(
-              widthBefore,
-            );
+            // The hamburger stays put while the other edge moves.
             expect(trigger.getBoundingClientRect().left).to.equal(
               triggerBefore,
             );
-            expect(container.getAnimations().length).to.equal(0);
+            // The animation starts once the new addon has rendered. In a
+            // window too narrow for either addon both fill the bar and
+            // there is nothing to animate.
+            await sleep(30);
+            if (container.getBoundingClientRect().width !== widthBefore) {
+              expect(container.getAnimations().length).to.equal(1);
+            }
           });
 
           it("persists the position, and opens upward at the bottom", async () => {
