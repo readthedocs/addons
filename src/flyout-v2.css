@@ -77,6 +77,9 @@
   /* Native scrollbars, selects and their dropdowns follow the bar's
    * theme instead of the page's. Inherited into every panel. */
   color-scheme: dark;
+  /* Ticked checkboxes (Auto-hide, search filters, Show diff) in the bar's
+   * green. Inherited like color-scheme. */
+  accent-color: var(--readthedocs-flyout-v2-active-color);
   border-radius: 0 0 0.5em 0.5em;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   border: 1px solid var(--readthedocs-flyout-v2-divider-color);
