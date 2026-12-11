@@ -483,7 +483,7 @@
             const pill = root(element).querySelector(".pill");
             expect(getComputedStyle(pill).display).to.equal("none");
 
-            root(element).querySelector(".bar-button.minimise").click();
+            element._minimise();
             await elementUpdated(element);
             expect(container.classList.contains("collapsed")).to.be.true;
             expect(getComputedStyle(pill).display).to.not.equal("none");
@@ -498,7 +498,7 @@
             expect(container.classList.contains("collapsed")).to.be.false;
 
             // Touch and keyboard: the tab is a button.
-            root(element).querySelector(".bar-button.minimise").click();
+            element._minimise();
             await elementUpdated(element);
             pill.click();
             await elementUpdated(element);

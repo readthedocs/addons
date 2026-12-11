@@ -4,7 +4,6 @@ import {
   faArrowUpRightFromSquare,
   faBars,
   faBell,
-  faChevronUp,
   faFileLines,
   faGear,
   faHammer,
@@ -116,7 +115,6 @@ export class FlyoutV2Element extends LitElement {
     library.add(faArrowUpRightFromSquare);
     library.add(faBars);
     library.add(faBell);
-    library.add(faChevronUp);
     library.add(faFileLines);
     library.add(faGear);
     library.add(faHammer);
@@ -126,7 +124,6 @@ export class FlyoutV2Element extends LitElement {
 
     this.iconBars = icon(faBars, { classes: ["icon"] });
     this.iconBell = icon(faBell, { classes: ["icon"] });
-    this.iconChevronUp = icon(faChevronUp, { classes: ["icon"] });
     this.iconExternalLink = icon(faArrowUpRightFromSquare, {
       classes: ["icon"],
     });
@@ -238,8 +235,8 @@ export class FlyoutV2Element extends LitElement {
 
   // ---- Minimising ----
   // Left alone the bar folds into a small tab showing the version; hovering,
-  // focusing or clicking the tab unfolds it. The reader can also fold it
-  // with the button at its end, and turn the automatic folding off.
+  // focusing or clicking the tab unfolds it. Settings can turn the
+  // automatic folding off.
 
   _isBusy() {
     // Keep the bar while it is hovered, holds focus (typing in search,
@@ -277,11 +274,6 @@ export class FlyoutV2Element extends LitElement {
     this.hamburgerOpen = false;
     this._closeNotifications();
     this.collapsed = true;
-  };
-
-  _onMinimiseClick = (e) => {
-    e.stopPropagation();
-    this._minimise();
   };
 
   _onPillClick = (e) => {
@@ -501,19 +493,6 @@ export class FlyoutV2Element extends LitElement {
           >${this._hasVersions ? this.config.versions.current.slug : "Docs"}</span
         >
         ${this.hasNotification ? html`<i class="pill-dot"></i>` : nothing}
-      </button>
-    `;
-  }
-
-  renderMinimise() {
-    return html`
-      <button
-        class="bar-button minimise"
-        @click=${this._onMinimiseClick}
-        title="Minimise"
-        aria-label="Minimise documentation tools"
-      >
-        ${this.iconChevronUp.node[0]}
       </button>
     `;
   }
@@ -849,7 +828,6 @@ export class FlyoutV2Element extends LitElement {
           ${this.renderBarContent()}
         </div>
         ${this.renderNotifications()} ${this.renderBranding()}
-        ${this.renderMinimise()}
       </div>
     `;
   }

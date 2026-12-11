@@ -301,31 +301,6 @@
   right: -1px;
 }
 
-/* ---- Bar buttons ---- */
-
-.bar-button {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: var(--readthedocs-flyout-v2-row-height);
-  padding: 0 0.3em;
-  border: none;
-  background: none;
-  cursor: pointer;
-  color: var(--readthedocs-flyout-v2-muted-color);
-}
-
-.bar-button:hover {
-  color: var(--readthedocs-flyout-v2-item-link-color);
-}
-
-.bar-button svg {
-  height: 1em;
-  width: 1em;
-}
-
 /* ---- Hamburger ---- */
 
 .hamburger {
@@ -518,10 +493,4 @@
 .bar-link svg {
   height: 0.9em;
   width: 0.9em;
-}
-
-/* At the bottom the bar minimises downward. */
-.container.bottom-left .minimise svg,
-.container.bottom-right .minimise svg {
-  transform: rotate(180deg);
 }
