@@ -45,7 +45,27 @@
         return { watcher, requests, found };
       };
 
+      // CI runs the tests in a background tab, which the watcher would
+      // rightly leave alone. Each test says whether the tab is visible.
+      let hidden = false;
+      const setHidden = (value) => {
+        hidden = value;
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+
       runTests(() => {
+        beforeEach(() => {
+          hidden = false;
+          Object.defineProperty(document, "hidden", {
+            configurable: true,
+            get: () => hidden,
+          });
+        });
+
+        afterEach(() => {
+          delete document.hidden;
+        });
+
         describe("Build watcher", () => {
           it("knows a running build from a finished one", () => {
             expect(hasActiveBuild(configFor(1))).to.be.false;
@@ -118,24 +138,15 @@
 
           it("does not ask while the tab is hidden, and catches up after", async () => {
             const { watcher, requests } = watch([configFor(1, "building")]);
-            let hidden = true;
-            Object.defineProperty(document, "hidden", {
-              configurable: true,
-              get: () => hidden,
-            });
-            try {
-              watcher.start(configFor(1, "building"));
-              await sleep(80);
-              expect(requests.length).to.equal(0);
+            setHidden(true);
+            watcher.start(configFor(1, "building"));
+            await sleep(80);
+            expect(requests.length).to.equal(0);
 
-              hidden = false;
-              document.dispatchEvent(new Event("visibilitychange"));
-              await sleep(10);
-              expect(requests.length).to.equal(1);
-            } finally {
-              watcher.stop();
-              delete document.hidden;
-            }
+            setHidden(false);
+            await sleep(10);
+            expect(requests.length).to.equal(1);
+            watcher.stop();
           });
 
           it("does nothing without a build to compare with", async () => {
