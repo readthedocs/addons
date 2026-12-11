@@ -814,7 +814,9 @@ export class FlyoutV2Element extends LitElement {
         changedProperties.has("collapsed")) &&
       this.hasUpdated
     ) {
-      this._widthBefore = this._container()?.getBoundingClientRect().width;
+      const rect = this._container()?.getBoundingClientRect();
+      this._widthBefore = rect?.width;
+      this._leftBefore = rect?.left;
     }
   }
 
@@ -839,19 +841,29 @@ export class FlyoutV2Element extends LitElement {
     // An addon that is its own element renders after this one. Measuring
     // before it has would animate towards an empty bar and then snap.
     await content.firstElementChild?.updateComplete;
-    const after = container.getBoundingClientRect().width;
+    const afterRect = container.getBoundingClientRect();
+    const after = afterRect.width;
+    // The folded tab is centred at top-center while the bar is anchored
+    // left of the middle, so folding also moves the left edge.
+    const leftBefore = this._leftBefore;
+    const moves = Math.abs(leftBefore - afterRect.left) > 0.5;
 
     const timing = { duration: 200, easing: "ease" };
     const fading = this.collapsed ? container.querySelector(".pill") : content;
     fading.animate([{ opacity: 0 }, { opacity: 1 }], timing);
-    if (before === after) {
+    if (before === after && !moves) {
       return;
     }
+    const from = { width: `${before}px` };
+    const to = { width: `${after}px` };
+    if (moves && this.position === "top-center") {
+      // Animate the left edge in pixels, with the centring translate off,
+      // so the tab slides between the middle and the anchor.
+      Object.assign(from, { left: `${leftBefore}px`, translate: "none" });
+      Object.assign(to, { left: `${afterRect.left}px`, translate: "none" });
+    }
     container.classList.add("resizing");
-    const animation = container.animate(
-      [{ width: `${before}px` }, { width: `${after}px` }],
-      timing,
-    );
+    const animation = container.animate([from, to], timing);
     animation.onfinish = animation.oncancel = () =>
       container.classList.remove("resizing");
   }

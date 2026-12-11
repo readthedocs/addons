@@ -541,6 +541,28 @@
             expect(container.classList.contains("collapsed")).to.be.false;
           });
 
+          it("centres the folded tab at top-center", async () => {
+            const element = await render(config);
+            const container = root(element).querySelector(".container");
+            const unfoldedLeft = container.getBoundingClientRect().left;
+
+            element._minimise();
+            await elementUpdated(element);
+            container.getAnimations().forEach((a) => a.finish());
+            const tab = container.getBoundingClientRect();
+            expect(
+              Math.abs(tab.left + tab.width / 2 - window.innerWidth / 2),
+            ).to.be.below(1);
+
+            // Unfolded, the hamburger is back where it was.
+            container.dispatchEvent(new Event("mouseenter"));
+            await elementUpdated(element);
+            container.getAnimations().forEach((a) => a.finish());
+            expect(container.getBoundingClientRect().left).to.equal(
+              unfoldedLeft,
+            );
+          });
+
           it("minimises when asked to hide", async () => {
             const element = await render(config);
             document.dispatchEvent(new CustomEvent("readthedocs-flyout-hide"));

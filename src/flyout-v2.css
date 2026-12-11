@@ -194,6 +194,13 @@
   display: flex;
 }
 
+/* The folded tab has no hamburger to keep still, so at top-center it sits
+ * in the middle. Unfolding slides it back to the bar's anchored edge. */
+.container.top-center.collapsed {
+  left: 50%;
+  translate: -50% 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .container {
     transition: none;

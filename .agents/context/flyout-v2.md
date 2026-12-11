@@ -60,6 +60,10 @@ replaced.
   logo; the logo is fine.)
 - **The folded tab shows the version with the branch icon** (review feedback), the
   same icon the classic flyout puts next to the version.
+- **At top-center the folded tab is centred** (review feedback). The open
+  bar still anchors left of the middle so the hamburger never moves; folding
+  and unfolding animate the left edge together with the width
+  (`updated()` in `flyout-v2.js`), so the tab slides instead of jumping.
 - **No explicit fold/minimise button.** It was tried at two positions and
   removed as weird. The bar folds by itself (see below).
 
