@@ -69,7 +69,7 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
       return nothing;
     }
     return html`
-      <span class="chunks" aria-live="polite"
+      <span class="chunks" aria-live="polite" aria-atomic="true"
         >${this.chunks.length ? this.chunkIndex : 0} of
         ${this.chunks.length || 0}</span
       >

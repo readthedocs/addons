@@ -191,11 +191,10 @@
 
             it("announces the counter when it changes", async () => {
               const element = await renderWithDiff();
-              expect(
-                element.shadowRoot
-                  .querySelector("span.chunks")
-                  .getAttribute("aria-live"),
-              ).to.equal("polite");
+              const counter = element.shadowRoot.querySelector("span.chunks");
+              expect(counter.getAttribute("aria-live")).to.equal("polite");
+              // Read whole ("2 of 5"), not only the number that changed.
+              expect(counter.getAttribute("aria-atomic")).to.equal("true");
             });
 
             it("puts the arrows in the tab order after the toggle", async () => {
