@@ -6,6 +6,7 @@
     <script type="module">
       import { expect, elementUpdated } from "@open-wc/testing";
       import { runTests } from "@web/test-runner-mocha";
+      import { sendKeys } from "@web/test-runner-commands";
       import "../src/filetreediff-panel";
 
       const file = (name) => ({
@@ -140,6 +141,82 @@
             );
             url.searchParams.delete("readthedocs-diff-base");
             window.history.replaceState({}, "", url);
+          });
+
+          describe("chunk arrows", () => {
+            let page;
+
+            // Two changed paragraphs, and the diff switched on in the URL.
+            beforeEach(() => {
+              page = document.createElement("div");
+              page.innerHTML = `
+                <p><ins class="doc-diff-added">one</ins></p>
+                <p><del class="doc-diff-removed">two</del></p>
+              `;
+              document.body.appendChild(page);
+              const url = new URL(window.location.href);
+              url.searchParams.set("readthedocs-diff", "true");
+              window.history.replaceState({}, "", url);
+            });
+
+            afterEach(() => {
+              page.remove();
+              const url = new URL(window.location.href);
+              url.searchParams.delete("readthedocs-diff");
+              url.searchParams.delete("readthedocs-diff-chunk");
+              window.history.replaceState({}, "", url);
+            });
+
+            const renderWithDiff = () => {
+              const config = configWith([file("guide.html")]);
+              config.addons.doc_diff = { enabled: true };
+              return render(config);
+            };
+
+            const arrows = (element) =>
+              element.shadowRoot.querySelectorAll('span[role="button"]');
+
+            const counter = (element) =>
+              element.shadowRoot
+                .querySelector("span.chunks")
+                .textContent.replace(/\s+/g, " ")
+                .trim();
+
+            it("names each arrow", async () => {
+              const element = await renderWithDiff();
+              expect(
+                [...arrows(element)].map((a) => a.getAttribute("aria-label")),
+              ).to.deep.equal(["Previous change", "Next change"]);
+            });
+
+            it("puts the arrows in the tab order after the toggle", async () => {
+              const element = await renderWithDiff();
+              const focused = () =>
+                element.shadowRoot.activeElement?.getAttribute("aria-label");
+              element.shadowRoot.querySelector("input[type=checkbox]").focus();
+
+              await sendKeys({ press: "Tab" });
+              expect(focused()).to.equal("Previous change");
+              await sendKeys({ press: "Tab" });
+              expect(focused()).to.equal("Next change");
+            });
+
+            it("moves between changes with Enter and Space", async () => {
+              const element = await renderWithDiff();
+              const [previous, next] = arrows(element);
+              expect(arrows(element)).to.have.length(2);
+              expect(counter(element)).to.equal("1 of 2");
+
+              next.focus();
+              await sendKeys({ press: "Enter" });
+              await elementUpdated(element);
+              expect(counter(element)).to.equal("2 of 2");
+
+              previous.focus();
+              await sendKeys({ press: "Space" });
+              await elementUpdated(element);
+              expect(counter(element)).to.equal("1 of 2");
+            });
           });
         });
       });

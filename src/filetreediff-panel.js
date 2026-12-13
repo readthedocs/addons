@@ -59,6 +59,50 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     this.baseVersion = getQueryParam(DOCDIFF_BASE_URL_PARAM);
   }
 
+  // ---- Chunk navigation ----
+
+  // The standalone bar's arrows are bare spans that only take a click. Here
+  // they are buttons a keyboard can reach and press, each with a name.
+  renderArrows() {
+    if (!this.docDiffEnabled) {
+      return nothing;
+    }
+    return html`
+      <span class="chunks"
+        >${this.chunks.length ? this.chunkIndex : 0} of
+        ${this.chunks.length || 0}</span
+      >
+      <span
+        role="button"
+        tabindex="0"
+        aria-label="Previous change"
+        title="Previous change"
+        @click=${this.previousChunk}
+        @keydown=${this._onArrowKeydown}
+        >${this.iconArrowUp.node[0]}</span
+      >
+      <span
+        role="button"
+        tabindex="0"
+        aria-label="Next change"
+        title="Next change"
+        @click=${this.nextChunk}
+        @keydown=${this._onArrowKeydown}
+        >${this.iconArrowDown.node[0]}</span
+      >
+    `;
+  }
+
+  /** Enter and Space press an arrow, as they would a native button. */
+  _onArrowKeydown = (e) => {
+    if (e.key !== "Enter" && e.key !== " ") {
+      return;
+    }
+    // Space would otherwise scroll the page.
+    e.preventDefault();
+    e.currentTarget.click();
+  };
+
   // ---- Base version ----
 
   /** Versions the diff can be compared against: every active one but this. */

@@ -68,6 +68,11 @@
   );
 }
 
+:host > div > div > span:not(.chunks):not(.base-label):focus-visible {
+  outline: 2px solid var(--readthedocs-filetreediff-panel-chunks-color);
+  outline-offset: 1px;
+}
+
 :host > div > div > span:not(.chunks):not(.base-label) svg {
   width: 0.6em;
 }
