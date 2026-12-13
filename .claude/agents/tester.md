@@ -17,3 +17,4 @@ Report back:
 - Each command you ran and whether it passed.
 - For each failure: the test, the relevant lines of the error, and the most likely cause.
 - Checks you could not run, and why (a missing service, no network).
+- Manual checks for a person: anything in "How to check" or AGENTS.md that needs eyes on a browser, such as themes, positions or a screen reader, named so someone can do it without rereading the change.

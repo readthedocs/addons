@@ -93,6 +93,7 @@ The `coder`, `tester`, `reviewer` and `docs` subagents in `.claude/agents/` come
 - Delegate in this order: coder, tester, reviewer, then docs if users see the change.
 - Subagents don't talk to each other. Pass the tester's failures or the reviewer's problems back to the coder yourself.
 - Stop after three rounds between coder and reviewer, and ask the person.
+- Before opening or updating the pull request, give the person the tester's list of manual checks.
 
 # Repositories
 
