@@ -187,10 +187,13 @@ These were judgment calls made to fill gaps. They are fair game to change.
   Eric proposed "Build details" for the earlier search-less view.
 - The diff chunk arrows stay `<span>`s, with `role="button"`, `tabindex`,
   names ("Previous change", "Next change") and Enter/Space handling, so the
-  existing CSS and 24px targets still apply. The panel overrides
+  existing CSS still applies. The panel overrides
   `renderArrows()`, so classic addons keep their unreachable arrows. The
   counter has `aria-live="polite"` and `aria-atomic="true"`, so a screen
   reader reads "2 of 5" and not just "2".
+- The counter has `margin-right: 0.35em` and `flex-shrink: 0`, so the
+  "Previous change" focus outline keeps about 5px clear of its text and a
+  long count such as "12 of 15" never shrinks under the arrow.
 
 ## Open questions waiting on Eric
 
@@ -219,6 +222,10 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - The diff chunk arrows and their "2 of 5" counter have not been tried with
   a screen reader. Tests only check their names, `aria-live` and
   `aria-atomic`.
+- The two diff arrows overlap by about 3.4px because of their
+  `margin: 0 -0.5em`, so "Previous change" has about 20.6px of hit area, not
+  24px. A focused arrow's outline covers part of the other arrow's padding,
+  not its glyph.
 - Pinned versions (in the issue) need a field in the Addons API first.
 - The list of changed files is computed server-side against the configured
   base; only the visual diff follows the reader's base pick.
@@ -284,6 +291,9 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - **On Node 22, `npx webpack` rewrites `dist/readthedocs-addons.js`** even
   with no source change (webpack module ids). Commit only the bundle your
   change touches, or rebuild on Node 24.
+- **An explicit `min-width` on a flex item lets it shrink below its text.**
+  It replaces the default `min-width: auto`; add `flex-shrink: 0` when the
+  text must stay whole.
 - **A regex with the `g` flag keeps state between matches.** In a fake server
   route it matches the first request and misses the second.
 - **`dist/` is committed.** Rebuild with `npx webpack --mode=production`
