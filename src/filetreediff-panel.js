@@ -62,13 +62,14 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
   // ---- Chunk navigation ----
 
   // The standalone bar's arrows are bare spans that only take a click. Here
-  // they are buttons a keyboard can reach and press, each with a name.
+  // they are buttons a keyboard can reach and press, each with a name, and
+  // the counter is announced when they move it.
   renderArrows() {
     if (!this.docDiffEnabled) {
       return nothing;
     }
     return html`
-      <span class="chunks"
+      <span class="chunks" aria-live="polite"
         >${this.chunks.length ? this.chunkIndex : 0} of
         ${this.chunks.length || 0}</span
       >

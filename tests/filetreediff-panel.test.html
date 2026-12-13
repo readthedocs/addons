@@ -189,6 +189,15 @@
               ).to.deep.equal(["Previous change", "Next change"]);
             });
 
+            it("announces the counter when it changes", async () => {
+              const element = await renderWithDiff();
+              expect(
+                element.shadowRoot
+                  .querySelector("span.chunks")
+                  .getAttribute("aria-live"),
+              ).to.equal("polite");
+            });
+
             it("puts the arrows in the tab order after the toggle", async () => {
               const element = await renderWithDiff();
               const focused = () =>
