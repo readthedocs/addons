@@ -81,9 +81,15 @@
   min-height: 1em;
 }
 
+/* The first arrow's negative margin leaves the counter only 0.25em, about
+ * the width of the arrow's focus outline (2px plus a 1px offset). The right
+ * margin keeps clear space between the outline and the text, and the
+ * counter never shrinks below its text (min-width alone lets it). */
 :host > div > div > span.chunks {
   display: flex;
+  flex-shrink: 0;
   min-width: 2.5em;
+  margin-right: 0.35em;
   font-weight: bold;
   color: var(--readthedocs-filetreediff-panel-chunks-color);
 }
