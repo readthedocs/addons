@@ -86,6 +86,40 @@ export class FileTreeDiffV2Element extends FileTreeDiffElement {
     return nothing;
   }
 
+  // ---- Chunk arrows ----
+
+  // Buttons rather than the standalone bar's spans, so the keyboard reaches
+  // them.
+  renderArrows() {
+    if (!this.docDiffEnabled) {
+      return nothing;
+    }
+    return html`
+      <span class="chunks"
+        >${this.chunks.length ? this.chunkIndex : 0} of
+        ${this.chunks.length || 0}</span
+      >
+      <button
+        class="arrow"
+        type="button"
+        aria-label="Previous change"
+        title="Previous change"
+        @click=${this.previousChunk}
+      >
+        ${this.iconArrowUp.node[0]}
+      </button>
+      <button
+        class="arrow"
+        type="button"
+        aria-label="Next change"
+        title="Next change"
+        @click=${this.nextChunk}
+      >
+        ${this.iconArrowDown.node[0]}
+      </button>
+    `;
+  }
+
   // ---- Hide removals ----
 
   // Only meaningful while the diff is on, so it only shows then.

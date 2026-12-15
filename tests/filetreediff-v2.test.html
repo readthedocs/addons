@@ -184,6 +184,7 @@
                 url.searchParams.set("readthedocs-diff", "true");
               } else {
                 url.searchParams.delete("readthedocs-diff");
+                url.searchParams.delete("readthedocs-diff-chunk");
               }
               window.history.replaceState({}, "", url);
             };
@@ -269,6 +270,41 @@
                   "readthedocs-diff-hide-removals",
                 ),
               ).to.be.false;
+            });
+
+            describe("Chunk arrows", () => {
+              const arrow = (element, name) =>
+                element.shadowRoot.querySelector(
+                  `button[aria-label="${name}"]`,
+                );
+
+              it("are buttons named for what they do", async () => {
+                setDiffParam(true);
+                const element = await render(diffConfig());
+                for (const name of ["Previous change", "Next change"]) {
+                  expect(arrow(element, name)).to.exist;
+                  expect(arrow(element, name).type).to.equal("button");
+                  expect(arrow(element, name).title).to.equal(name);
+                }
+              });
+
+              it("step to the next change from the keyboard", async () => {
+                setDiffParam(true);
+                const element = await render(diffConfig());
+                expect(element.chunkIndex).to.equal(1);
+
+                const next = arrow(element, "Next change");
+                next.focus();
+                expect(element.shadowRoot.activeElement).to.equal(next);
+                // Enter on a focused button is a click.
+                element.shadowRoot.activeElement.click();
+                await elementUpdated(element);
+
+                expect(element.chunkIndex).to.equal(2);
+                expect(
+                  element.shadowRoot.querySelector(".chunks").textContent,
+                ).to.match(/2\s+of\s+2/);
+              });
             });
           });
         });
