@@ -20,6 +20,31 @@ const MAX_SUBSTRING_LIMIT = 80;
 const RECENT_SEARCHES_LIMIT = 20;
 // The bar is compact: list only the newest few, the modal shows them all.
 const RECENT_SEARCHES_SHOWN = 5;
+// Remembered across pages, like the modal's recent searches.
+const FUZZY_STORAGE_KEY = "flyout-v2-fuzzy";
+
+/**
+ * Turn plain words into fuzzy terms (``word~N``) for the search API.
+ *
+ * Follows Elasticsearch's AUTO fuzziness: words of one or two characters
+ * stay exact, three to five allow one typo, longer words two. Anything that
+ * already uses the query syntax is left alone: "exact phrases", prefix*,
+ * filters like project:foo, operators and words that already have ~N. So
+ * are tokens with digits or dots (v2.0, 404, conf.py), where a typo
+ * tolerance would match a different version or file.
+ */
+export function fuzzyQuery(query) {
+  return query.replace(/"[^"]*"?|\S+/g, (token) => {
+    if (!/^\p{L}[\p{L}_-]*$/u.test(token)) {
+      return token;
+    }
+    if (token.length < 3) {
+      return token;
+    }
+    return `${token}~${token.length <= 5 ? 1 : 2}`;
+  });
+}
+
 const SYNTAX_DOCS_URL =
   "https://docs.readthedocs.io/page/server-side-search/syntax.html";
 
@@ -40,6 +65,7 @@ export class SearchPanelElement extends LitElement {
     results: { state: true },
     query: { state: true },
     filters: { state: true },
+    fuzzy: { state: true },
     inputIcon: { state: true },
   };
 
@@ -58,6 +84,7 @@ export class SearchPanelElement extends LitElement {
     this.results = null;
     this.query = "";
     this.filters = [];
+    this.fuzzy = false;
     this.currentQueryRequest = null;
 
     this._iconSpinner = icon(faCircleNotch, {
@@ -73,6 +100,7 @@ export class SearchPanelElement extends LitElement {
 
   willUpdate(changedProperties) {
     if (changedProperties.has("config") && this.config) {
+      this.fuzzy = Boolean(SearchAddon.getLocalStorage()[FUZZY_STORAGE_KEY]);
       this.filters = (this.config.addons.search.filters || []).map(
         ([name, value, checked]) => ({
           name,
@@ -119,10 +147,9 @@ export class SearchPanelElement extends LitElement {
     `;
   }
 
+  // The project's filters from the Addons API, then the reader's own
+  // search options.
   renderFilters() {
-    if (!this.filters.length) {
-      return nothing;
-    }
     return html`
       <div class="filters">
         ${this.filters.map(
@@ -137,6 +164,14 @@ export class SearchPanelElement extends LitElement {
             </label>
           `,
         )}
+        <label title="Also match words with small typos">
+          <input
+            type="checkbox"
+            .checked=${this.fuzzy}
+            @change=${this._onFuzzyChange}
+          />
+          Fuzzy search
+        </label>
       </div>
     `;
   }
@@ -314,6 +349,12 @@ export class SearchPanelElement extends LitElement {
     this._search();
   }
 
+  _onFuzzyChange = (e) => {
+    this.fuzzy = e.target.checked;
+    SearchAddon.setLocalStorage({ [FUZZY_STORAGE_KEY]: this.fuzzy });
+    this._search();
+  };
+
   _getFilterQuery() {
     const active = this.filters
       .filter((filter) => filter.checked)
@@ -332,7 +373,8 @@ export class SearchPanelElement extends LitElement {
       return;
     }
     const filter = this._getFilterQuery();
-    const fullQuery = filter ? `${filter} ${this.query}` : this.query;
+    const query = this.fuzzy ? fuzzyQuery(this.query) : this.query;
+    const fullQuery = filter ? `${filter} ${query}` : query;
     this.currentQueryRequest = this._fetchResults(fullQuery);
     this.currentQueryRequest();
   }

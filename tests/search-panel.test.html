@@ -8,7 +8,7 @@
       import { runTests } from "@web/test-runner-mocha";
       import { default as nise } from "nise";
       import { SearchAddon } from "../src/search";
-      import "../src/search-panel";
+      import { fuzzyQuery } from "../src/search-panel";
 
       const config = {
         addons: {
@@ -144,6 +144,7 @@
             expect(labels).to.deep.equal([
               "Search subprojects",
               "Only this project",
+              "Fuzzy search",
             ]);
           });
 
@@ -202,6 +203,47 @@
             element.shadowRoot.querySelector("button.remove").click();
             await elementUpdated(element);
             expect(element.shadowRoot.querySelector(".results")).to.not.exist;
+          });
+
+          it("makes plain words fuzzy and leaves query syntax alone", () => {
+            expect(fuzzyQuery("conection pool to db")).to.equal(
+              "conection~2 pool~1 to db",
+            );
+            expect(
+              fuzzyQuery('"exact phrase" prefix* project:foo/latest doks~1'),
+            ).to.equal('"exact phrase" prefix* project:foo/latest doks~1');
+            expect(fuzzyQuery("v2.0 404 conf.py -exclude")).to.equal(
+              "v2.0 404 conf.py -exclude",
+            );
+            expect(fuzzyQuery("configuración")).to.equal("configuración~2");
+          });
+
+          it("sends fuzzy terms once Fuzzy search is ticked and remembers it", async () => {
+            const element = await render();
+            await type(element, "conection");
+            const fuzzy = [
+              ...element.shadowRoot.querySelectorAll(".filters label"),
+            ].find((l) => l.textContent.trim() === "Fuzzy search");
+            expect(fuzzy.querySelector("input").checked).to.be.false;
+
+            const sent = server.requests.length;
+            fuzzy.querySelector("input").click();
+            // The new request is debounced, like typing.
+            for (let i = 0; i < 20 && server.requests.length === sent; i++) {
+              await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            const query = decodeURIComponent(
+              server.requests.at(-1).url.replace(/\+/g, " "),
+            );
+            expect(query).to.contain("q=project:project/latest conection~2");
+
+            element.remove();
+            const again = await render();
+            await type(again, "conection");
+            const box = [
+              ...again.shadowRoot.querySelectorAll(".filters label"),
+            ].find((l) => l.textContent.trim() === "Fuzzy search");
+            expect(box.querySelector("input").checked).to.be.true;
           });
 
           it("offers the query syntax help when nothing matches", async () => {

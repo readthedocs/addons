@@ -114,6 +114,12 @@ replaced.
   showed the page's light scrollbar on the dark card). `.container` sets
   `color-scheme` per theme, which every panel inherits, and the results
   card uses a thin muted `scrollbar-color` with no track.
+- **Options that change what a panel shows live in that panel; bar
+  preferences live in Settings** (review feedback). Search has "Fuzzy
+  search" in its filter row (always shown now, even without API filters):
+  it rewrites plain words to `word~N` with Elasticsearch's AUTO distances
+  and leaves quotes, prefix*, filters and tokens with digits or dots alone.
+  Remembered in the search addon's localStorage.
 - **Checkboxes share one look** (review feedback): the search filters use
   the same size, colour and spacing as the bar's Auto-hide (`.bar-field`).
   Ticked boxes use the bar's green (`accent-color` on `.container`).
