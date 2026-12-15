@@ -132,7 +132,10 @@ export class NotificationElement extends LitElement {
     if (!NotificationAddon.isEnabled(config)) {
       return;
     }
+    this.applyConfig(config);
+  }
 
+  applyConfig(config) {
     this.config = config;
 
     if (
@@ -194,8 +197,17 @@ export class NotificationElement extends LitElement {
       return nothing;
     }
 
+    return this.renderNotification();
+  }
+
+  /**
+   * Which notification applies to the current page, if any.
+   *
+   * @returns {"external"|"latest"|"stable"|null}
+   */
+  getNotificationType() {
     if (!this.config.addons.notifications.enabled) {
-      return nothing;
+      return null;
     }
 
     if (this.config.versions.current.type === "external") {
@@ -206,7 +218,7 @@ export class NotificationElement extends LitElement {
           false,
         )
       ) {
-        return this.renderExternalVersionWarning();
+        return "external";
       }
     }
 
@@ -217,7 +229,7 @@ export class NotificationElement extends LitElement {
         this.config.projects.current.default_version &&
       objectPath.get(this.config, "addons.notifications.show_on_latest", false)
     ) {
-      return this.renderLatestVersionWarning();
+      return "latest";
     }
 
     if (
@@ -231,10 +243,23 @@ export class NotificationElement extends LitElement {
         false,
       )
     ) {
-      return this.renderStableVersionWarning();
+      return "stable";
     }
 
-    return nothing;
+    return null;
+  }
+
+  renderNotification() {
+    switch (this.getNotificationType()) {
+      case "external":
+        return this.renderExternalVersionWarning();
+      case "latest":
+        return this.renderLatestVersionWarning();
+      case "stable":
+        return this.renderStableVersionWarning();
+      default:
+        return nothing;
+    }
   }
 
   calculateStableLatestVersionWarning() {

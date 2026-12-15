@@ -1,0 +1,146 @@
+/* File tree diff UI inside the flyout v2 bar (no fixed positioning) */
+
+/* Derived on the host so they follow the bar's theme. */
+:host {
+  display: block;
+  --readthedocs-filetreediff-v2-color: var(
+    --readthedocs-flyout-v2-item-link-color,
+    rgb(252, 252, 252)
+  );
+  --readthedocs-filetreediff-v2-background-color: var(
+    --readthedocs-flyout-v2-background-color,
+    rgb(39, 39, 37)
+  );
+  --readthedocs-filetreediff-v2-chunks-color: var(
+    --readthedocs-flyout-v2-active-color,
+    #27ae60
+  );
+  --readthedocs-filetreediff-v2-icon-width: 0.8rem;
+  color: var(--readthedocs-filetreediff-v2-color);
+}
+
+:host > div > div {
+  display: flex;
+  gap: 0.75em;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* Too wide for the screen: wrap with the bar. */
+:host > div > div {
+  flex-wrap: wrap;
+  row-gap: 0.15em;
+}
+
+/* "Show diff vs <version>": tuck the word against its neighbours. */
+:host > div > div > span.compare {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
+:host > div > div > span.compare > span.base-label {
+  margin: 0 -0.25em;
+  color: var(--readthedocs-flyout-v2-muted-color, rgb(150, 150, 150));
+}
+
+/* Long paths would stretch the bar; the open list still shows them whole. */
+:host > div > div > readthedocs-listbox[name="files"] {
+  --readthedocs-listbox-max-width: 14em;
+}
+
+:host > div > div > label {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  /* Same target and hover as the bar's other controls. */
+  min-height: 24px;
+  padding: 0.2em 0.4em;
+  border-radius: 0.25em;
+  cursor: pointer;
+}
+
+:host > div > div > label:hover {
+  background-color: var(
+    --readthedocs-flyout-v2-hover-background-color,
+    rgba(255, 255, 255, 0.08)
+  );
+}
+
+:host > div > div > label > input {
+  margin: 0;
+}
+
+/* The chunk arrows. Sized as targets, not as glyphs; the negative margin
+ * keeps the pair visually tight. */
+:host > div > div > button.arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 -0.5em;
+  padding: 0;
+  border: none;
+  border-radius: 0.25em;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:host > div > div > button.arrow:hover {
+  background-color: var(
+    --readthedocs-flyout-v2-hover-background-color,
+    rgba(255, 255, 255, 0.08)
+  );
+}
+
+:host > div > div > button.arrow:focus-visible {
+  outline: 2px solid var(--readthedocs-filetreediff-v2-chunks-color);
+  outline-offset: 1px;
+}
+
+:host > div > div > button.arrow svg {
+  width: 0.6em;
+  min-height: 1em;
+}
+
+:host > div > div > span.chunks {
+  display: flex;
+  min-width: 2.5em;
+  font-weight: bold;
+  color: var(--readthedocs-filetreediff-v2-chunks-color);
+}
+
+/* The documentation link: a quiet icon button like the bar's others. */
+:host > div > div > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -0.35em;
+  border-radius: 0.25em;
+  color: var(--readthedocs-flyout-v2-muted-color, rgb(150, 150, 150));
+}
+
+:host > div > div > a:hover {
+  background-color: var(
+    --readthedocs-flyout-v2-hover-background-color,
+    rgba(255, 255, 255, 0.08)
+  );
+  color: var(--readthedocs-filetreediff-v2-color);
+}
+
+:host > div > div > a svg {
+  height: 0.85em;
+}
+
+:host > div > div > a.version {
+  width: auto;
+  height: auto;
+  margin-left: 0;
+  text-decoration: none;
+  color: var(--readthedocs-filetreediff-v2-chunks-color);
+}

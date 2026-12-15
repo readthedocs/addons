@@ -1,0 +1,15 @@
+# Files that rarely need line-by-line review. GitHub collapses their diffs
+# in pull requests (they can still be expanded) and leaves them out of the
+# repository's language stats.
+
+# Webpack output and its source maps
+dist/** linguist-generated=true
+
+# Dependency lock files
+package-lock.json linguist-generated=true
+npm-shrinkwrap.json linguist-generated=true
+yarn.lock linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
+
+# Working context kept by agents (see AGENTS.md)
+.agents/context/** linguist-generated=true

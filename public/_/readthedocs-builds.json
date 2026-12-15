@@ -1,0 +1,15 @@
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "state": { "code": "finished", "name": "Finished" },
+      "success": true,
+      "urls": {
+        "build": "https://readthedocs.org/dashboard/example/builds/1/"
+      }
+    }
+  ]
+}

@@ -5,8 +5,18 @@ export const EVENT_READTHEDOCS_SEARCH_HIDE = "readthedocs-search-hide";
 export const EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW =
   "readthedocs-docdiff-added-removed-show";
 export const EVENT_READTHEDOCS_DOCDIFF_HIDE = "readthedocs-docdiff-hide";
+/**
+ * Event triggered to compare against a different base page.
+ *
+ * ``detail.baseUrl`` is the page to diff against and ``detail.version`` the
+ * slug of the version it belongs to.
+ */
+export const EVENT_READTHEDOCS_DOCDIFF_BASE_CHANGED =
+  "readthedocs-docdiff-base-changed";
 export const EVENT_READTHEDOCS_FLYOUT_SHOW = "readthedocs-flyout-show";
 export const EVENT_READTHEDOCS_FLYOUT_HIDE = "readthedocs-flyout-hide";
+export const EVENT_READTHEDOCS_FLYOUT_PANEL_SET =
+  "readthedocs-flyout-panel-set";
 
 /**
  * Event triggered when the URL has changed dynamically (modifying the history object)
