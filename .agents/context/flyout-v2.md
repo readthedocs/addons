@@ -95,6 +95,10 @@ replaced.
 - **Every dropdown names itself with a disabled first item** (Language,
   Version, Download, Position, Theme, Base version). No labels next to
   selects, no sidebar explaining settings.
+- **The default version is marked with ★ in the version list** (e.g.
+  "★ stable"). #574 asks for a "branch + star" icon; review accepted the
+  plain star until there is a better icon. Pinned versions are tracked in
+  #747 (they need an Addons API field first).
 - **Downloads are a dropdown like versions**, not a list or footer that
   widens the bar. The select resets to its placeholder after a pick.
 - **Settings holds configuration only**: position, theme, auto-hide, and the
