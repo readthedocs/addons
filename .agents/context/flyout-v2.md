@@ -163,6 +163,11 @@ waits for the person who made it.
   would need the server (or the Cloudflare Worker) to set the cookie or serve
   the v2 file.
 
+- **Fixes that change the classic addons go in their own draft PR**, even
+  when the bar needs them. This PR only adds hooks that leave classic
+  behaviour as it is. That is why the hotkeys fix and the DocDiff race fix
+  below are not here.
+
 #### The bar itself
 
 - **The Read the Docs mark is drawn at 1.4em and 85% opacity.** At the icons'
@@ -306,7 +311,8 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - Escape closes what is open, then clears the search box. It never switches
   view.
 - Outside the main view a search button jumps back to the search box.
-- Under 600px the bar hugs its side and scrolls sideways if it must.
+- The diff chunk arrows in the bar are `<button>`s ("Previous change", "Next
+  change") with a focus ring; the classic file tree diff keeps its `<span>`s.
 - The main view's entry in the list is called "Search & build details".
   Eric proposed "Build details" for the earlier search-less view.
 
@@ -334,9 +340,15 @@ These were judgment calls made to fill gaps. They are fair game to change.
   nothing; there is no fallback.
 - The list box has not been tried with a screen reader. It follows the ARIA
   listbox/combobox patterns and passes keyboard checks, nothing more.
-- The diff chunk arrows are inherited `<span>`s. They are 24px targets now
-  but still cannot be reached with the keyboard.
 - Pinned versions (in the issue) need a field in the Addons API first.
+- A slow DocDiff answer to an earlier request can still be applied (a
+  second diff on top of the first, or the old base cached). Manuel chose to
+  fix it in a separate PR, since it affects the classic flyout too. Tracked
+  in #748.
+- After a mouse click in the bar, focus stays there and `/` and `d` do
+  nothing: `src/hotkeys.js` treats any focus inside the bar as typing. The
+  fix (look through `shadowRoot.activeElement`) also changes the classic
+  bundle, so it goes in a separate PR.
 - The list of changed files is computed server-side against the configured
   base; only the visual diff follows the reader's base pick.
 - Theme-hardcoded `<readthedocs-notification>` elements get no config under
@@ -348,18 +360,18 @@ These were judgment calls made to fill gaps. They are fair game to change.
 
 ## Map of the code
 
-| File                                                                                                                            | What to know                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `src/flyout-v2.js`, `.css`                                                                                                      | The bar. `PANEL_*` constants are the views. `_switchPanel` is the one place a view changes.          |
-| `src/search-v2.js`, `.css`                                                                                                      | The always-visible search box. Its results card is positioned against the bar, not the panel.        |
-| `src/filetreediff-v2.js`, `.css`                                                                                                | Subclass of `FileTreeDiffElement`; swaps in list boxes for the base version and the files via hooks. |
-| `src/listbox.js`, `.css`                                                                                                        | The dropdown used everywhere in the bar. Tells the bar when it opens so the bar stays put.           |
-| `src/build-watcher.js`                                                                                                          | Polls API v3 for a newer build. No UI; the bar renders the notice under the bell.                    |
-| `src/notification-v2.js`, `.css`                                                                                                | Subclass of `NotificationElement`; the bar decides when it shows.                                    |
-| `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                  | Small hooks added for the panels. Classic behaviour is unchanged.                                    |
-| `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                      | The opt-in check and hand-off, and the two bundles' entry points.                                    |
-| `public/flyout-v2.html`                                                                                                         | Demo page for `npm run dev`.                                                                         |
-| `tests/flyout-v2.test.html`, `tests/addons-v2-loader.test.html`, `tests/search-v2.test.html`, `tests/filetreediff-v2.test.html` | The v2 tests.                                                                                        |
+| File                                                                                                                                                                                        | What to know                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/flyout-v2.js`, `.css`                                                                                                                                                                  | The bar. `PANEL_*` constants are the views. `_switchPanel` is the one place a view changes.          |
+| `src/search-v2.js`, `.css`                                                                                                                                                                  | The always-visible search box. Its results card is positioned against the bar, not the panel.        |
+| `src/filetreediff-v2.js`, `.css`                                                                                                                                                            | Subclass of `FileTreeDiffElement`; swaps in list boxes for the base version and the files via hooks. |
+| `src/listbox.js`, `.css`                                                                                                                                                                    | The dropdown used everywhere in the bar. Tells the bar when it opens so the bar stays put.           |
+| `src/build-watcher.js`                                                                                                                                                                      | Polls API v3 for a newer build. No UI; the bar renders the notice under the bell.                    |
+| `src/notification-v2.js`, `.css`                                                                                                                                                            | Subclass of `NotificationElement`; the bar decides when it shows.                                    |
+| `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                                                                              | Small hooks added for the panels. Classic behaviour is unchanged.                                    |
+| `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                                                                                  | The opt-in check and hand-off, and the two bundles' entry points.                                    |
+| `public/flyout-v2.html`                                                                                                                                                                     | Demo page for `npm run dev`.                                                                         |
+| `tests/flyout-v2.test.html`, `tests/addons-v2-loader.test.html`, `tests/search-v2.test.html`, `tests/filetreediff-v2.test.html`, `tests/listbox.test.html`, `tests/build-watcher.test.html` | The v2 tests.                                                                                        |
 
 ## Traps that cost time
 
@@ -389,6 +401,17 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - **The same bar element is reused across tests in a file**, and Lit does not
   re-render for a mutated config object. Reset element state in
   `beforeEach` and pass a new object when a second render must differ.
+- **Every `?readthedocs-diff*` parameter must be ignored by the history
+  patch in `src/utils.js`.** Otherwise writing it fires
+  `EVENT_READTHEDOCS_URL_CHANGED`, which refetches the config and resets the
+  bar (closes the new-build notice, restarts the watcher). The names are
+  hardcoded there because importing `docdiff.js` is circular.
+- **Nothing that can throw may run at the v2 bundle's module load.** The
+  script has loaded, so the loader's `onError` fallback never runs and the
+  reader is left with no addons at all. Blocked or corrupt `localStorage` is
+  the usual cause.
+- **Tests that step through chunks leave `readthedocs-diff-chunk` in the URL**,
+  and `connectedCallback` reads it. Remove it when a test is done.
 - **A regex with the `g` flag keeps state between matches.** In a fake server
   route it matches the first request and misses the second.
 - **`dist/` is committed.** Rebuild with `npx webpack --mode=production`
