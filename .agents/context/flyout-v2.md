@@ -137,6 +137,10 @@ waits for the person who made it.
 
 #### Scope and rollout
 
+- **Generated and agent files are collapsed in pull request diffs.**
+  `.gitattributes` marks `dist/**`, the lock files and `.agents/context/**`
+  as `linguist-generated`, so GitHub folds them by default and reviewers
+  see the source changes first.
 - **Production must not be affected by the preview**. The v2 code lives in a
   separate file that only opted-in readers download; the production bundle
   only gained the opt-in check (`src/addons-v2-loader.js`, about 1.7 KB
