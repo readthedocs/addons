@@ -440,12 +440,31 @@
             await elementUpdated(panel);
             await elementUpdated(element);
             expect(wrap().classList.contains("open")).to.be.true;
-            // Opening it from the bell does not count either; hiding it does.
-            element._closeNotifications();
+            // Only the X marks it seen: the bell, a click outside and Escape
+            // just fold it away and keep the dot.
+            const bell = root(element).querySelector(".bell");
+            bell.click();
             await elementUpdated(element);
-            root(element).querySelector(".bell").click();
-            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.false;
             expect(wrap().classList.contains("unread")).to.be.true;
+            bell.click();
+            await elementUpdated(element);
+            document.body.click();
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.false;
+            expect(wrap().classList.contains("unread")).to.be.true;
+            bell.click();
+            await elementUpdated(element);
+            root(element)
+              .querySelector(".container")
+              .dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+              );
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.false;
+            expect(wrap().classList.contains("unread")).to.be.true;
+            bell.click();
+            await elementUpdated(element);
             // A click on the notification itself (selecting text) keeps it.
             panel.shadowRoot.querySelector(".title").click();
             await elementUpdated(element);

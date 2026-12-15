@@ -157,17 +157,16 @@ replaced.
   showing"), and a later version that looked like a second box stuck to the
   bar was called busted. It is now a card detached from the bar, exactly as
   wide as the bar, with the notification filling it (review feedback).
-- **Unread notifications open by themselves; only hiding by hand reads
-  them (review asked).** While the reader has not seen it, the notification
-  opens on every page for 8 seconds and then folds away; the bell's green
-  dot stays, because folding away on its own means it was not seen. The X,
-  the bell, a click outside or Escape hide it by hand: that marks it seen,
-  the dot goes away and it no longer opens by itself. Opening it from the
-  bell does not mark it seen. A click on the notification itself leaves it
-  open, so its text can be selected (an earlier "click it to close" was
-  rejected for that). The bell stays while the page has a notification, so
-  it can be brought back. The toast's stored dismissal is reused as "seen".
-  This replaced "once per browser session".
+- **Only the X marks a notification seen (review asked).** Until then it
+  opens by itself on every page for 8 seconds and then folds away, and the
+  bell keeps its green dot. The bell, a click outside or Escape only fold it
+  away: they do not mark it seen (an earlier version did, and the dot
+  vanished after a stray click on the page). The X marks it seen: the dot
+  goes away and it no longer opens by itself. A click on the notification
+  itself leaves it open, so its text can be selected. The bell stays while
+  the page has a notification, so it can be brought back. The toast's
+  stored dismissal is reused as "seen". This replaced "once per browser
+  session".
 
 - **Tell the reader when the page is out of date.** The bar polls for a
   build newer than the one that produced the page and shows "Refresh this

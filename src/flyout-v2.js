@@ -379,14 +379,13 @@ export class FlyoutV2Element extends LitElement {
   };
 
   // ---- Notifications ----
-  // The notification lives in a dropdown under the bell. While the reader
-  // has not seen it, it opens by itself on every page and folds away after a
-  // few seconds; the bell's green dot stays, since folding away on its own
-  // does not mean it was read. Hiding it by hand (the X, the bell, a click
-  // outside, Escape) marks it seen and the dot goes away. The bell stays as
-  // long as the page has a notification, so it can always be brought back.
-  // A click on the notification itself leaves it open, so its text can be
-  // selected.
+  // The notification lives in a dropdown under the bell. Until the reader
+  // closes it with its X, it opens by itself on every page and folds away
+  // after a few seconds, and the bell keeps its green dot. The bell, a click
+  // outside or Escape only fold it away. The X marks it seen: the dot goes
+  // away and it no longer opens by itself. The bell stays as long as the
+  // page has a notification, so it can always be brought back. A click on
+  // the notification itself leaves it open, so its text can be selected.
 
   _onNotificationChange = (e) => {
     this.hasNotification = e.detail.hasNotification;
@@ -470,13 +469,8 @@ export class FlyoutV2Element extends LitElement {
     this.notificationsOpen = false;
   }
 
-  // The reader acted on the notification (opened or closed it themselves),
-  // so it has been seen: the unread dot goes away, the bell stays.
-  _markNotificationRead() {
-    this.renderRoot.querySelector("readthedocs-notification-panel")?.markRead();
-  }
-
-  // The notification's X: seen, folded back under the bell.
+  // The notification's X is the only way to mark it seen (the panel does
+  // that itself): the unread dot goes away and the bell stays.
   _onNotificationClose = () => {
     this._closeNotifications();
   };
@@ -499,7 +493,6 @@ export class FlyoutV2Element extends LitElement {
   _onBellClick = (e) => {
     e.stopPropagation();
     if (this.notificationsOpen) {
-      this._markNotificationRead();
       this._closeNotifications();
     } else {
       // Opened on purpose: stays until closed.
@@ -518,9 +511,6 @@ export class FlyoutV2Element extends LitElement {
       return;
     }
     this.hamburgerOpen = false;
-    if (this.notificationsOpen) {
-      this._markNotificationRead();
-    }
     this._closeNotifications();
   };
 
@@ -531,9 +521,6 @@ export class FlyoutV2Element extends LitElement {
       return;
     }
     if (this.hamburgerOpen || this.notificationsOpen) {
-      if (this.notificationsOpen) {
-        this._markNotificationRead();
-      }
       this.hamburgerOpen = false;
       this._closeNotifications();
       return;
