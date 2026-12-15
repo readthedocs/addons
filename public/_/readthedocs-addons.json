@@ -38,30 +38,35 @@
     "active": [
       {
         "slug": "stable",
+        "aliases": [],
         "urls": {
           "documentation": "http://localhost:8000/en/stable/"
         }
       },
       {
         "slug": "latest",
+        "aliases": [],
         "urls": {
           "documentation": "http://localhost:8000/en/latest/"
         }
       },
       {
         "slug": "v1.0",
+        "aliases": [],
         "urls": {
           "documentation": "http://localhost:8000/en/v1.0/"
         }
       },
       {
         "slug": "v1.4",
+        "aliases": [],
         "urls": {
           "documentation": "http://localhost:8000/en/v1.4/"
         }
       },
       {
         "slug": "v2.0",
+        "aliases": [],
         "urls": {
           "documentation": "http://localhost:8000/en/v2.0/"
         }
