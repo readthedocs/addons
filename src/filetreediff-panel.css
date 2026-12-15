@@ -26,47 +26,15 @@
   white-space: nowrap;
 }
 
-:host > div > div > select {
-  appearance: revert;
-  padding: 0.25em 0.5em;
-  border: 0;
-  border-radius: 0.25em;
-  color: var(--readthedocs-filetreediff-panel-color);
-  background-color: var(--readthedocs-filetreediff-panel-background-color);
-  font-size: inherit;
-  font-family: inherit;
-  cursor: pointer;
-}
-
 /* "Show diff vs <version>": tuck the word against its neighbours. */
 :host > div > div > span.base-label {
   margin: 0 -0.25em;
   color: var(--readthedocs-flyout-v2-muted-color, rgb(150, 150, 150));
 }
 
-:host > div > div > input.file-filter {
-  width: 9em;
-  padding: 0.25em 0.5em;
-  border: 0;
-  border-radius: 0.25em;
-  outline: none;
-  background-color: var(
-    --readthedocs-flyout-v2-field-background-color,
-    rgba(255, 255, 255, 0.1)
-  );
-  color: var(--readthedocs-filetreediff-panel-color);
-  font-size: inherit;
-  font-family: inherit;
-}
-
-:host > div > div > input.file-filter::placeholder {
-  color: var(--readthedocs-flyout-v2-muted-color, rgb(150, 150, 150));
-}
-
 /* Long paths would stretch the bar; the open list still shows them whole. */
-:host > div > div > select:not(.base-version) {
-  max-width: 14em;
-  text-overflow: ellipsis;
+:host > div > div > readthedocs-listbox.files {
+  --readthedocs-listbox-max-width: 14em;
 }
 
 :host > div > div > label {

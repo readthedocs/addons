@@ -1,0 +1,183 @@
+<html>
+  <body>
+    <script type="module">
+      import { expect, elementUpdated } from "@open-wc/testing";
+      import { runTests } from "@web/test-runner-mocha";
+      import "../src/listbox";
+
+      const render = async (props) => {
+        const element = document.createElement("readthedocs-listbox");
+        Object.assign(element, { label: "Version" }, props);
+        document.body.appendChild(element);
+        await elementUpdated(element);
+        return element;
+      };
+
+      const versions = (count) =>
+        Array.from({ length: count }, (_, i) => ({
+          value: `/en/v${i}/`,
+          label: `v${i}`,
+        }));
+
+      const trigger = (element) => element.shadowRoot.querySelector(".trigger");
+      const labels = (element) =>
+        [...element.shadowRoot.querySelectorAll(".option")].map((o) =>
+          o.textContent.trim(),
+        );
+      const press = async (element, key) => {
+        element.shadowRoot.querySelector(".popup").dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            composed: true,
+          }),
+        );
+        await elementUpdated(element);
+      };
+
+      runTests(() => {
+        afterEach(() => {
+          document
+            .querySelectorAll("readthedocs-listbox")
+            .forEach((el) => el.remove());
+        });
+
+        describe("Listbox", () => {
+          it("shows the current choice on its button, or what it is for", async () => {
+            const element = await render({
+              options: versions(3),
+              value: "/en/v1/",
+            });
+            expect(trigger(element).textContent.trim()).to.equal("v1");
+            expect(trigger(element).getAttribute("aria-label")).to.equal(
+              "Version: v1",
+            );
+
+            element.value = "";
+            element.placeholder = "Pick one";
+            await elementUpdated(element);
+            expect(trigger(element).textContent.trim()).to.equal("Pick one");
+          });
+
+          it("opens on click and changes only when an option is picked", async () => {
+            const element = await render({
+              options: versions(3),
+              value: "/en/v1/",
+            });
+            const changes = [];
+            element.addEventListener("change", (e) =>
+              changes.push(e.target.value),
+            );
+
+            expect(labels(element)).to.deep.equal([]);
+            trigger(element).click();
+            await elementUpdated(element);
+            expect(trigger(element).getAttribute("aria-expanded")).to.equal(
+              "true",
+            );
+            expect(labels(element)).to.deep.equal(["v0", "v1", "v2"]);
+            // No filter for a short list.
+            expect(element.shadowRoot.querySelector(".filter")).to.not.exist;
+
+            // Moving through the list does not pick anything.
+            await press(element, "ArrowDown");
+            expect(changes).to.deep.equal([]);
+            expect(
+              element.shadowRoot
+                .querySelector(".option.active")
+                .textContent.trim(),
+            ).to.equal("v2");
+
+            await press(element, "Enter");
+            expect(changes).to.deep.equal(["/en/v2/"]);
+            expect(element.open).to.be.false;
+          });
+
+          it("closes on Escape without changing, and keeps the key to itself", async () => {
+            const element = await render({
+              options: versions(3),
+              value: "/en/v1/",
+            });
+            const seen = [];
+            const onKeydown = (e) => seen.push(e.key);
+            document.body.addEventListener("keydown", onKeydown);
+
+            element.show();
+            await elementUpdated(element);
+            await press(element, "Escape");
+            document.body.removeEventListener("keydown", onKeydown);
+
+            expect(element.open).to.be.false;
+            expect(element.value).to.equal("/en/v1/");
+            expect(seen).to.deep.equal([]);
+          });
+
+          it("closes when the reader clicks somewhere else", async () => {
+            const element = await render({ options: versions(3) });
+            element.show();
+            await elementUpdated(element);
+
+            document.body.dispatchEvent(
+              new PointerEvent("pointerdown", {
+                bubbles: true,
+                composed: true,
+              }),
+            );
+            await elementUpdated(element);
+            expect(element.open).to.be.false;
+          });
+
+          it("filters a long list", async () => {
+            const element = await render({ options: versions(12) });
+            element.show();
+            await elementUpdated(element);
+
+            const filter = element.shadowRoot.querySelector(".filter");
+            expect(filter).to.exist;
+            expect(labels(element).length).to.equal(12);
+
+            filter.value = "v1";
+            filter.dispatchEvent(new Event("input"));
+            await elementUpdated(element);
+            expect(labels(element)).to.deep.equal(["v1", "v10", "v11"]);
+
+            filter.value = "nope";
+            filter.dispatchEvent(new Event("input"));
+            await elementUpdated(element);
+            expect(
+              element.shadowRoot.querySelector(".empty").textContent.trim(),
+            ).to.equal("No matches");
+          });
+
+          it("lists options under their group heading", async () => {
+            const element = await render({
+              options: [
+                { value: "a", label: "a.html", group: "Added" },
+                { value: "b", label: "b.html", group: "Changed" },
+                { value: "c", label: "c.html", group: "Changed" },
+              ],
+            });
+            element.show();
+            await elementUpdated(element);
+            expect(
+              [...element.shadowRoot.querySelectorAll(".group")].map((g) =>
+                g.textContent.trim(),
+              ),
+            ).to.deep.equal(["Added", "Changed"]);
+          });
+
+          it("tells its host when it opens and closes", async () => {
+            const element = await render({ options: versions(3) });
+            const events = [];
+            document.body.addEventListener("readthedocs-listbox-toggle", (e) =>
+              events.push(e.detail.open),
+            );
+            element.show();
+            element.hide();
+            expect(events).to.deep.equal([true, false]);
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

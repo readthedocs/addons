@@ -92,15 +92,20 @@ replaced.
 
 ### Dropdowns and settings
 
-- **Every dropdown names itself with a disabled first item** (Language,
-  Version, Download, Position, Theme, Base version). No labels next to
-  selects, no sidebar explaining settings.
+- **Dropdowns are a custom list box, not native selects** ("Use a custom
+  list box"). Native lists ignored the bar's theme, could not be filtered
+  and did not show up in recordings. `<readthedocs-listbox>` mirrors the
+  part of the `<select>` API the bar uses (`options`, `value`, `change`).
+- **Every dropdown names itself**: the list opens with its concept as a
+  heading (Language, Version, Download, Position, Theme, Compare with), or
+  as the filter's placeholder once it has more than ten options. No labels
+  next to the buttons, no sidebar explaining settings.
 - **The default version is marked with ★ in the version list** (e.g.
-  "★ stable"). #574 asks for a "branch + star" icon; review accepted the
+  "stable ★"). #574 asks for a "branch + star" icon; review accepted the
   plain star until there is a better icon. Pinned versions are tracked in
   #747 (they need an Addons API field first).
 - **Downloads are a dropdown like versions**, not a list or footer that
-  widens the bar. The select resets to its placeholder after a pick.
+  widens the bar. The button goes back to "Download" after a pick.
 - **Settings holds configuration only**: position, theme, auto-hide, and the
   × back to classic. Project links were moved out of it on request.
 - **Themes are required.** Dark is not always wanted, so there is a dark /
@@ -121,6 +126,16 @@ replaced.
   bar was called busted. It is now a card detached from the bar, exactly as
   wide as the bar, with the notification filling it (review feedback).
 
+- **Tell the reader when the page is out of date.** The bar polls for a
+  build newer than the one that produced the page and shows "Refresh this
+  page" under the bell. It must poll often while a build is running and
+  seldom when none is (Eric's words: "frequently when there's an active
+  build and less frequently when there's no active build").
+- **Use the existing build API, not a new Addons API field** ("Can we use
+  the existing build API?" then "Let's do it"). The watcher calls API v3's
+  builds-of-a-version endpoint through the docs domain. Eric accepted the
+  recommendation to start with pull request previews only.
+
 ### Motion and layout
 
 - **Nothing may jump.** A fixed/remembered bar width was rejected as busted.
@@ -136,7 +151,8 @@ replaced.
 
 ### Changed files and the visual diff
 
-- **A filter box appears when more than ten files changed.**
+- **A filter box appears when more than ten files changed.** It is the list
+  box's own filter now, inside the open list.
 - **The reader can change the version the visual diff compares against**, and
   the UI must make it obvious that it is a comparison. Hence the row reads
   "Show diff vs <version>".
@@ -161,6 +177,12 @@ These were judgment calls made to fill gaps. They are fair game to change.
   Settings is never the remembered view.
 - The notification opens by itself once per browser session for 8 seconds;
   afterwards only the bell's dot shows.
+- The build watcher (`src/build-watcher.js`) asks once on load, then every
+  15 seconds while a build is running and every 5 minutes otherwise, never
+  from a hidden tab, and stops once it has found a newer build. It asks for
+  three builds with `?fields=id,state,success,urls` (533 bytes instead of
+  6 KB), so a good build behind a newer failed one is still found. The
+  new-build notice stays open until the reader clicks away.
 - Escape closes what is open, then clears the search box. It never switches
   view.
 - Outside the main view a search button jumps back to the search box.
@@ -179,9 +201,19 @@ These were judgment calls made to fill gaps. They are fair game to change.
 
 ## Known gaps
 
-- Language, Version and Download navigate as soon as the value changes. That
-  is a WCAG 3.2.2 problem for keyboard users in some browsers, and long
-  version lists cannot be filtered.
+- **The build watcher is dormant until the backend proxies API v3 builds on
+  docs domains** at `/_/api/v3/projects/<project>/versions/<version>/builds/`
+  (as it does for search). Today that path is a 404, and the app domain
+  sends no CORS header. A 10 to 15 second CDN cache on the proxy keeps the
+  load to one origin request per version per window.
+- The watcher only runs on pull request previews (`WATCHED_VERSION_TYPES`).
+- In development it reads `public/_/readthedocs-builds.json`; raise the id
+  there to see the notice.
+- The list box shows its list with the Popover API (so the bar's sideways
+  scrolling cannot clip it). Browsers without it get a button that opens
+  nothing; there is no fallback.
+- The list box has not been tried with a screen reader. It follows the ARIA
+  listbox/combobox patterns and passes keyboard checks, nothing more.
 - The diff chunk arrows are inherited `<span>`s. They are 24px targets now
   but still cannot be reached with the keyboard.
 - Pinned versions (in the issue) need a field in the Addons API first.
@@ -196,16 +228,18 @@ These were judgment calls made to fill gaps. They are fair game to change.
 
 ## Map of the code
 
-| File                                                                                                                                  | What to know                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `src/flyout-v2.js`, `.css`                                                                                                            | The bar. `PANEL_*` constants are the views. `_switchPanel` is the one place a view changes.        |
-| `src/search-panel.js`, `.css`                                                                                                         | The always-visible search box. Its results card is positioned against the bar, not the panel.      |
-| `src/filetreediff-panel.js`, `.css`                                                                                                   | Subclass of `FileTreeDiffElement`; adds the base-version select and the file filter through hooks. |
-| `src/notification-panel.js`, `.css`                                                                                                   | Subclass of `NotificationElement`; the bar decides when it shows.                                  |
-| `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                        | Small hooks added for the panels. Classic behaviour is unchanged.                                  |
-| `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                            | The opt-in check and hand-off, and the two bundles' entry points.                                  |
-| `public/flyout-v2.html`                                                                                                               | Demo page for `npm run dev`.                                                                       |
-| `tests/flyout-v2.test.html`, `tests/addons-v2-loader.test.html`, `tests/search-panel.test.html`, `tests/filetreediff-panel.test.html` | The v2 tests.                                                                                      |
+| File                                                                                                                                  | What to know                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/flyout-v2.js`, `.css`                                                                                                            | The bar. `PANEL_*` constants are the views. `_switchPanel` is the one place a view changes.          |
+| `src/search-panel.js`, `.css`                                                                                                         | The always-visible search box. Its results card is positioned against the bar, not the panel.        |
+| `src/filetreediff-panel.js`, `.css`                                                                                                   | Subclass of `FileTreeDiffElement`; swaps in list boxes for the base version and the files via hooks. |
+| `src/listbox.js`, `.css`                                                                                                              | The dropdown used everywhere in the bar. Tells the bar when it opens so the bar stays put.           |
+| `src/build-watcher.js`                                                                                                                | Polls API v3 for a newer build. No UI; the bar renders the notice under the bell.                    |
+| `src/notification-panel.js`, `.css`                                                                                                   | Subclass of `NotificationElement`; the bar decides when it shows.                                    |
+| `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                        | Small hooks added for the panels. Classic behaviour is unchanged.                                    |
+| `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                            | The opt-in check and hand-off, and the two bundles' entry points.                                    |
+| `public/flyout-v2.html`                                                                                                               | Demo page for `npm run dev`.                                                                         |
+| `tests/flyout-v2.test.html`, `tests/addons-v2-loader.test.html`, `tests/search-panel.test.html`, `tests/filetreediff-panel.test.html` | The v2 tests.                                                                                        |
 
 ## Traps that cost time
 

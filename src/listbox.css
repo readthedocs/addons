@@ -1,0 +1,200 @@
+/* Dropdown list used by the flyout v2 bar in place of a native select */
+
+:host {
+  display: inline-flex;
+  flex-shrink: 0;
+  min-width: 0;
+  font-family: var(
+    --readthedocs-flyout-v2-font-family,
+    var(--readthedocs-font-family)
+  );
+  --readthedocs-listbox-color: var(
+    --readthedocs-flyout-v2-item-link-color,
+    rgb(252, 252, 252)
+  );
+  --readthedocs-listbox-muted-color: var(
+    --readthedocs-flyout-v2-muted-color,
+    rgb(150, 150, 150)
+  );
+  --readthedocs-listbox-active-color: var(
+    --readthedocs-flyout-v2-active-color,
+    #27ae60
+  );
+  --readthedocs-listbox-background-color: var(
+    --readthedocs-flyout-v2-background-color,
+    rgb(39, 39, 37)
+  );
+  --readthedocs-listbox-hover-background-color: var(
+    --readthedocs-flyout-v2-hover-background-color,
+    rgba(255, 255, 255, 0.08)
+  );
+  --readthedocs-listbox-divider-color: var(
+    --readthedocs-flyout-v2-divider-color,
+    rgb(70, 70, 70)
+  );
+  --readthedocs-listbox-field-background-color: var(
+    --readthedocs-flyout-v2-field-background-color,
+    rgba(255, 255, 255, 0.1)
+  );
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 0.7em;
+  height: 0.7em;
+}
+
+/* ---- Button ---- */
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  max-width: var(--readthedocs-listbox-max-width, 16em);
+  min-height: 24px;
+  padding: 0.2em 0.4em;
+  border: none;
+  border-radius: 0.25em;
+  background: none;
+  color: var(--readthedocs-listbox-active-color);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  background-color: var(--readthedocs-listbox-hover-background-color);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--readthedocs-listbox-active-color);
+  outline-offset: 1px;
+}
+
+.trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  transition: transform 0.15s ease-out;
+}
+
+.trigger[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+/* ---- List ---- */
+
+@keyframes readthedocs-listbox-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--readthedocs-listbox-shift));
+  }
+}
+
+.popup {
+  --readthedocs-listbox-shift: -0.3em;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0.25em;
+  box-sizing: border-box;
+  max-width: min(24em, calc(100vw - 12px));
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--readthedocs-listbox-divider-color);
+  border-radius: 0.5em;
+  background-color: var(--readthedocs-listbox-background-color);
+  color: var(--readthedocs-listbox-color);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  line-height: 1.4;
+}
+
+.popup:popover-open {
+  display: flex;
+  animation: readthedocs-listbox-in 0.15s ease-out;
+}
+
+.popup.up {
+  --readthedocs-listbox-shift: 0.3em;
+}
+
+.heading,
+.group {
+  padding: 0.3em 0.6em 0.2em;
+  color: var(--readthedocs-listbox-muted-color);
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.filter {
+  margin-bottom: 0.25em;
+  padding: 0.35em 0.6em;
+  border: 0;
+  border-radius: 0.25em;
+  outline: none;
+  background-color: var(--readthedocs-listbox-field-background-color);
+  color: var(--readthedocs-listbox-color);
+  font: inherit;
+}
+
+.filter::placeholder {
+  color: var(--readthedocs-listbox-muted-color);
+}
+
+.filter:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--readthedocs-listbox-active-color);
+}
+
+.options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--readthedocs-listbox-divider-color) transparent;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.3em 0.6em;
+  border-radius: 0.25em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.option.active {
+  background-color: var(--readthedocs-listbox-hover-background-color);
+}
+
+.option.selected {
+  color: var(--readthedocs-listbox-active-color);
+}
+
+.empty {
+  padding: 0.3em 0.6em;
+  color: var(--readthedocs-listbox-muted-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup:popover-open {
+    animation: none;
+  }
+
+  .chevron {
+    transition: none;
+  }
+}

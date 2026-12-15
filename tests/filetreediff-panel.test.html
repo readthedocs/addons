@@ -39,10 +39,8 @@
         return element;
       };
 
-      const options = (element) =>
-        [...element.shadowRoot.querySelectorAll("optgroup option")].map((o) =>
-          o.textContent.trim(),
-        );
+      const files = (element) =>
+        element.shadowRoot.querySelector("readthedocs-listbox.files");
 
       runTests(() => {
         beforeEach(() => {
@@ -52,13 +50,26 @@
         });
 
         describe("File tree diff panel", () => {
-          it("lists a short set of files without a filter", async () => {
-            const element = await render(
-              configWith([file("guide.html"), file("api.html")]),
-            );
-            expect(element.shadowRoot.querySelector("input.file-filter")).to.not
-              .exist;
-            expect(options(element).length).to.equal(3);
+          it("lists the changed files in groups, current page selected", async () => {
+            const config = configWith([file("guide.html"), file("api.html")]);
+            const current = `${window.location.origin}${window.location.pathname}`;
+            config.addons.filetreediff.diff.modified[1].urls.current = current;
+            const element = await render(config);
+
+            expect(files(element).options).to.deep.equal([
+              {
+                value: "https://project.readthedocs.io/en/1/new.html",
+                label: "+ new.html",
+                group: "Added",
+              },
+              {
+                value: "https://project.readthedocs.io/en/1/guide.html",
+                label: "± guide.html",
+                group: "Changed",
+              },
+              { value: current, label: "± api.html", group: "Changed" },
+            ]);
+            expect(files(element).value).to.equal(current);
           });
 
           it("offers the other versions as the base to compare with", async () => {
@@ -86,12 +97,13 @@
 
             const element = await render(config);
             const select = element.shadowRoot.querySelector(
-              'select[aria-label="Compare with"]',
+              'readthedocs-listbox[label="Compare with"]',
             );
             // The configured base is recognised, the PR itself is left out.
-            expect(
-              [...select.options].map((o) => o.textContent.trim()),
-            ).to.deep.equal(["Base version", "stable", "latest"]);
+            expect(select.options.map((o) => o.label)).to.deep.equal([
+              "stable",
+              "latest",
+            ]);
             expect(select.value).to.equal("latest");
             expect(
               element.shadowRoot
@@ -128,32 +140,6 @@
             );
             url.searchParams.delete("readthedocs-diff-base");
             window.history.replaceState({}, "", url);
-          });
-
-          it("narrows a long list with the filter box", async () => {
-            const many = Array.from({ length: 12 }, (_, i) =>
-              file(i < 4 ? `guides/page-${i}.html` : `api/page-${i}.html`),
-            );
-            const element = await render(configWith(many));
-            const filter =
-              element.shadowRoot.querySelector("input.file-filter");
-            expect(filter).to.exist;
-            expect(options(element).length).to.equal(13);
-
-            filter.value = "guides";
-            filter.dispatchEvent(new Event("input"));
-            await elementUpdated(element);
-            expect(options(element)).to.deep.equal([
-              "± guides/page-0.html",
-              "± guides/page-1.html",
-              "± guides/page-2.html",
-              "± guides/page-3.html",
-            ]);
-
-            filter.value = "";
-            filter.dispatchEvent(new Event("input"));
-            await elementUpdated(element);
-            expect(options(element).length).to.equal(13);
           });
         });
       });
