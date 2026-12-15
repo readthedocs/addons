@@ -143,9 +143,13 @@ waits for the person who made it.
   as `linguist-generated`, so GitHub folds them by default and reviewers
   see the source changes first.
 - **No screenshots committed to the PR.** The `docs/screenshots/` PNGs this
-  PR had added were removed: they are not part of the addons. The PR
-  description's images now point at the last commit that had them, so it
-  still renders. Do not add screenshots to the branch again.
+  PR had added were removed: they are not part of the addons. Do not add
+  screenshots to the branch again.
+- **Screenshots are a pull request artifact**, published with the
+  `pr-screenshots` skill (readthedocs/common#352): before (`main`, the classic
+  addons) and after (the bar), linked from one line under the summary. This
+  replaced images hot-linked from other commits in the description. Publish
+  it again under the name `screenshots` after each visual change.
 - **Everything new for the bar is named `-v2`**: "the same thing, but the new
   version", which says more than `-panel`. Files (`src/flyout-v2.js`,
   `src/search-v2.js`, `src/filetreediff-v2.js`, `src/notification-v2.js`,
@@ -213,7 +217,13 @@ waits for the person who made it.
   showed "Version" with nothing selected and invited switching away. The
   number links to the pull request. The local mock names its PR build "v1.0",
   which _is_ an active version, so it does not show the old problem; tests use
-  a "777" build.
+  a "777" build. The number has the branch icon in front, like the Version
+  list.
+- **Language and Version carry the classic flyout's icons** (language and
+  code-branch) before the text, in the same green. Asked for after comparing
+  the bar with the classic flyout, and approved from screenshots: they say
+  what each list is without a label. `<readthedocs-listbox>` takes a
+  `leadingIcon` for this; it is skipped when `icon` replaces the text.
 - **Download is a download icon with a chevron**, in the same green as
   Language and Version (picked over the word, and over a grey icon among the
   project links: those leave the page, this opens a list that belongs with
@@ -418,6 +428,12 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - **`dist/` is committed.** Rebuild with `npx webpack --mode=production`
   after every source change, and expect it to conflict when merging `main`
   (take either side, then rebuild).
+- **The bar's own icon nodes (`iconBranch`, `iconLanguage`) can be in one
+  place at a time.** The Version list and the PR link share `iconBranch`
+  because they never render together; anywhere else, use `.cloneNode(true)`.
+- **The dev mock's `versions.active[]` entries need `aliases`.** Without them
+  the classic stable/latest notification check throws on a non-PR build and
+  webpack's overlay covers the page.
 - **`main` requires Node 24 and sets `engine-strict`.** On an older Node use
   `npm ci --engine-strict=false`.
 
