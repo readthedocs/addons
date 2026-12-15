@@ -243,12 +243,19 @@ export function setupHistoryEvents() {
           // I'm using the hardcoded name for now.
           //
           // import { DOCDIFF_URL_PARAM } from "./docdiff";
-          toURL.searchParams.delete("readthedocs-diff");
-          toURL.searchParams.delete("readthedocs-diff-chunk");
-          fromURL.searchParams.delete("readthedocs-diff");
-          fromURL.searchParams.delete("readthedocs-diff-chunk");
+          //
+          // The diff base is in the list because picking one only changes
+          // what the visual diff compares against: the addons must not reload.
+          for (const param of [
+            "readthedocs-diff",
+            "readthedocs-diff-chunk",
+            "readthedocs-diff-base",
+          ]) {
+            toURL.searchParams.delete(param);
+            fromURL.searchParams.delete(param);
+          }
 
-          // Dispatch the event only if the new URL is not just the DOCDIFF_URL_PARAM added.
+          // Dispatch the event only if the new URL is not just the diff params changed.
           if (toURL.href !== fromURL.href) {
             const event = new Event(EVENT_READTHEDOCS_URL_CHANGED);
             event.arguments = arguments;
