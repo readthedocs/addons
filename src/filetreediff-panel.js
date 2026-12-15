@@ -170,19 +170,22 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     // compares against unless the reader picks another, like the default
     // version in the Version list.
     const defaultBase = this._getDefaultBaseVersion();
+    // Kept together so a narrow bar never wraps between "vs" and the version.
     return html`
-      <span class="base-label">vs</span>
-      <readthedocs-listbox
-        class="base-version"
-        label="Compare with"
-        placeholder="Base version"
-        .options=${candidates.map((v) => ({
-          value: v.slug,
-          label: v.slug === defaultBase ? `${v.slug} ★` : v.slug,
-        }))}
-        .value=${this.baseVersion || this._getDefaultBaseVersion() || ""}
-        @change=${this._onBaseChange}
-      ></readthedocs-listbox>
+      <span class="compare">
+        <span class="base-label">vs</span>
+        <readthedocs-listbox
+          class="base-version"
+          label="Compare with"
+          placeholder="Base version"
+          .options=${candidates.map((v) => ({
+            value: v.slug,
+            label: v.slug === defaultBase ? `${v.slug} ★` : v.slug,
+          }))}
+          .value=${this.baseVersion || this._getDefaultBaseVersion() || ""}
+          @change=${this._onBaseChange}
+        ></readthedocs-listbox>
+      </span>
     `;
   }
 

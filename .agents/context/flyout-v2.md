@@ -151,12 +151,13 @@ replaced.
   showing"), and a later version that looked like a second box stuck to the
   bar was called busted. It is now a card detached from the bar, exactly as
   wide as the bar, with the notification filling it (review feedback).
-- **No close button; the bell never goes away (review asked).** A click on
-  the notification, anywhere else or Escape closes it. Closing only marks it
-  seen: the bell's green dot means "not seen yet" and the bell stays while
-  the page has a notification, so the reader can bring it back. A seen
-  notification no longer opens by itself. The toast's stored dismissal is
-  reused as "seen".
+- **The X folds the notification away; the bell never goes away (review
+  asked).** The X, a click outside or Escape close it. A click on the
+  notification itself leaves it open, so its text can be selected (an
+  earlier "click it to close" was rejected for that). Closing marks it seen:
+  the bell's green dot means "not seen yet" and the bell stays while the page
+  has a notification, so the reader can bring it back. A seen notification no
+  longer opens by itself. The toast's stored dismissal is reused as "seen".
 
 - **Tell the reader when the page is out of date.** The bar polls for a
   build newer than the one that produced the page and shows "Refresh this
@@ -169,6 +170,12 @@ replaced.
   recommendation to start with pull request previews only.
 
 ### Motion and layout
+
+- **Content that does not fit wraps onto more rows (mobile check).** It
+  used to scroll sideways with a hidden scrollbar, which hid the changed
+  files list, the PR link and the help icon on phones. Below 900px the bar
+  hugs the edge and may use the whole width (phones in landscape included).
+  "vs" and the base version are one unit so they never split.
 
 - **Nothing may jump.** A fixed/remembered bar width was rejected as busted.
   The agreed pattern: the bar is content-sized and **grows in one direction

@@ -26,8 +26,20 @@
   white-space: nowrap;
 }
 
+/* Too wide for the screen: wrap with the bar. */
+:host > div > div {
+  flex-wrap: wrap;
+  row-gap: 0.15em;
+}
+
 /* "Show diff vs <version>": tuck the word against its neighbours. */
-:host > div > div > span.base-label {
+:host > div > div > span.compare {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
+:host > div > div > span.compare > span.base-label {
   margin: 0 -0.25em;
   color: var(--readthedocs-flyout-v2-muted-color, rgb(150, 150, 150));
 }
@@ -50,7 +62,7 @@
 
 /* The chunk arrows. Sized as targets, not as glyphs; the negative margin
  * keeps the pair visually tight. */
-:host > div > div > span:not(.chunks):not(.base-label) {
+:host > div > div > span:not(.chunks):not(.compare) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -61,18 +73,18 @@
   cursor: pointer;
 }
 
-:host > div > div > span:not(.chunks):not(.base-label):hover {
+:host > div > div > span:not(.chunks):not(.compare):hover {
   background-color: var(
     --readthedocs-flyout-v2-hover-background-color,
     rgba(255, 255, 255, 0.08)
   );
 }
 
-:host > div > div > span:not(.chunks):not(.base-label) svg {
+:host > div > div > span:not(.chunks):not(.compare) svg {
   width: 0.6em;
 }
 
-:host > div > div > span:not(.chunks) svg {
+:host > div > div > span:not(.chunks):not(.compare) svg {
   min-height: 1em;
 }
 

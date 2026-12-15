@@ -411,9 +411,12 @@
 
             // Unread until the reader acts on it: the bell carries a dot.
             expect(wrap().classList.contains("unread")).to.be.true;
-            // There is no close button: a click on it closes it.
-            expect(panel.shadowRoot.querySelector(".title a.right")).to.be.null;
-            panel.click();
+            // A click on the notification itself (selecting text) keeps it.
+            panel.shadowRoot.querySelector(".title").click();
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.true;
+            // Its X folds it away.
+            panel.shadowRoot.querySelector(".title a.right").click();
             await elementUpdated(panel);
             await elementUpdated(element);
             expect(wrap().classList.contains("open")).to.be.false;

@@ -142,8 +142,8 @@
 }
 
 /* Narrow screens: every position hugs the anchored side and may use the
- * whole width; content that still does not fit scrolls sideways. */
-@media (max-width: 600px) {
+ * whole width; content that still does not fit wraps onto more rows. */
+@media (max-width: 900px) {
   .container {
     --readthedocs-flyout-v2-edge-offset: 0.5em;
   }
@@ -577,13 +577,11 @@
   min-width: 0;
 }
 
-/* Too wide for the screen: scroll sideways rather than spill over the
- * bell. The search card is positioned against the bar itself, so it is
- * not clipped by this. */
+/* Too wide for the screen: wrap onto more rows rather than spill over the
+ * bell. A sideways scroll hid controls nobody found on a phone. */
 .bar-content {
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  row-gap: 0.15em;
 }
 
 /* While the width animates between two addons. */

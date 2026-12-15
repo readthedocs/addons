@@ -8,9 +8,9 @@ import { NotificationAddon, NotificationElement } from "./notification";
  *
  * Reuses the toast's logic (which warning applies) and only swaps the
  * styling. Showing and hiding is the bar's job, so the toast's own
- * auto-dismiss timer and close button are switched off. The toast's
- * remembered dismissal means "read" here: the notification stays under the
- * bell, only the bell's unread dot goes away.
+ * auto-dismiss timer is switched off. The toast's remembered dismissal
+ * means "read" here: its X folds the notification back under the bell, and
+ * only the bell's unread dot goes away.
  */
 export class NotificationPanelElement extends NotificationElement {
   static elementName = "readthedocs-notification-panel";
@@ -35,9 +35,19 @@ export class NotificationPanelElement extends NotificationElement {
     }
   }
 
-  // Closed by clicking on it or away from it instead.
-  renderCloseButton() {
-    return nothing;
+  // The X folds the notification back under the bell instead of removing
+  // it for good: it is marked as seen and the bell stays to bring it back.
+  closeNotification(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    this.markRead();
+    this.dispatchEvent(
+      new CustomEvent("readthedocs-notification-panel-close", {
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    return false;
   }
 
   /** Whether there is a notification for this page. */
