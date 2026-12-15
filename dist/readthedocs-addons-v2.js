@@ -542,21 +542,21 @@ class Za extends Ha{constructor(e){if(super(e),this.it=ct,e.type!==Ga)throw Erro
         />
         Hide removals
       </label>
-    `:ct}getChunkSelector(){return this.hideRemovals?".doc-diff-added":".doc-diff-added, .doc-diff-removed"}_onHideRemovalsChange=e=>{this.hideRemovals=e.target.checked,Yc.setLocalStorage({[sl]:this.hideRemovals}),ll(),this.chunks=this.getChunks(),this.chunkIndex=Math.min(this.chunkIndex,this.chunks.length)||1,this.chunks.length&&this.scrollToChunk(this.chunks[this.chunkIndex-1])};_getBaseCandidates(){const e=jt().get(this.config,"versions.current.slug");return jt().get(this.config,"versions.active",[]).filter(t=>t.slug!==e)}_getConfiguredBaseVersion(){const e=jt().get(this.config,"addons.doc_diff.base_url");if(!e)return null;const t=this._getBaseCandidates().find(t=>e.startsWith(t.urls.documentation));return t?t.slug:null}renderDocDiffBase(){const e=this._getBaseCandidates();return e.length?at`
+    `:ct}getChunkSelector(){return this.hideRemovals?".doc-diff-added":".doc-diff-added, .doc-diff-removed"}_onHideRemovalsChange=e=>{this.hideRemovals=e.target.checked,Yc.setLocalStorage({[sl]:this.hideRemovals}),ll(),this.chunks=this.getChunks(),this.chunkIndex=Math.min(this.chunkIndex,this.chunks.length)||1,this.chunks.length&&this.scrollToChunk(this.chunks[this.chunkIndex-1])};_getBaseCandidates(){const e=jt().get(this.config,"versions.current.slug");return jt().get(this.config,"versions.active",[]).filter(t=>t.slug!==e)}_getConfiguredBaseVersion(){const e=jt().get(this.config,"addons.doc_diff.base_url");if(!e)return null;const t=this._getBaseCandidates().find(t=>e.startsWith(t.urls.documentation));return t?t.slug:null}_getDefaultBaseVersion(){const e=this._getConfiguredBaseVersion();if(e)return e;const t=jt().get(this.config,"projects.current.default_version");return this._getBaseCandidates().some(e=>e.slug===t)?t:null}renderDocDiffBase(){const e=this._getBaseCandidates();if(!e.length)return ct;const t=this._getDefaultBaseVersion();return at`
       <span class="base-label">vs</span>
       <readthedocs-listbox
         class="base-version"
         label="Compare with"
         placeholder="Base version"
-        .options=${e.map(e=>({value:e.slug,label:e.slug}))}
-        .value=${this.baseVersion||this._getConfiguredBaseVersion()||""}
+        .options=${e.map(e=>({value:e.slug,label:e.slug===t?`${e.slug} ★`:e.slug}))}
+        .value=${this.baseVersion||this._getDefaultBaseVersion()||""}
         @change=${this._onBaseChange}
       ></readthedocs-listbox>
-    `:ct}_onBaseChange=e=>{const t=e.target.value,n=as(this.config,t);if(!n)return;this.baseVersion=t;const o=new URL(window.location.href);o.searchParams.set(is,t),window.history.replaceState({},"",o),document.dispatchEvent(new CustomEvent(Qt,{detail:{baseUrl:n,version:t}})),this.docDiffEnabled||document.dispatchEvent(new CustomEvent(qt))};renderFileSelect(){const e=jt().get(this.config,"addons.filetreediff.diff"),t=this.getCurrentPageUrl(),n=(e,t,n)=>e.map(e=>({value:e.urls.current,label:`${n} ${e.filename}`,group:t}));return at`
+    `}_onBaseChange=e=>{const t=e.target.value,n=as(this.config,t);if(!n)return;this.baseVersion=t;const o=new URL(window.location.href);o.searchParams.set(is,t),window.history.replaceState({},"",o),document.dispatchEvent(new CustomEvent(Qt,{detail:{baseUrl:n,version:t}})),this.docDiffEnabled||document.dispatchEvent(new CustomEvent(qt))};_getCurrentFilename(){const e=jt().get(this.config,"versions.current.urls.documentation"),t=this.getCurrentPageUrl();let n=t;return n=e&&t.startsWith(e)?t.slice(e.length):new URL(t).pathname,n=n.replace(/^\/+/,""),""===n||n.endsWith("/")?`${n}index.html`:n}renderFileSelect(){const e=jt().get(this.config,"addons.filetreediff.diff"),t=this.getCurrentPageUrl(),n=(e,t,n)=>e.map(e=>({value:e.urls.current,label:`${n} ${e.filename}`,group:t}));return at`
       <readthedocs-listbox
         class="files"
         label="Changed files"
-        placeholder="Files changed"
+        placeholder=${this._getCurrentFilename()}
         .options=${[...n(e.added,"Added","+"),...n(e.modified,"Changed","±")]}
         .value=${t}
         @change=${this.handleFileChange}
@@ -746,4 +746,4 @@ class Za extends Ha{constructor(e){if(super(e),this.it=ct,e.type!==Ga)throw Erro
         ${this.renderNotifications()} ${this.renderBranding()}
       </div>
     `}_onFlyoutShow=()=>{this._switchPanel(Al)};_onFlyoutHide=()=>{this._minimise()};_onSearchShow=()=>{this._searchEnabled&&(this._switchPanel(Al),this.updateComplete.then(()=>this._searchPanel()?.focusInput()))};_onPanelSet=e=>{e.detail?.panel&&this._switchPanel(e.detail.panel)};connectedCallback(){super.connectedCallback(),this._startBuildWatcher(),document.addEventListener(Wt,this._onFlyoutShow),document.addEventListener(Gt,this._onFlyoutHide),document.addEventListener(Ut,this._onSearchShow),document.addEventListener(Vt,this._onPanelSet),window.addEventListener("click",this._onWindowClick),this._prefersLight.addEventListener("change",this._onColorSchemeChange)}disconnectedCallback(){this._buildWatcher.stop(),clearTimeout(this._notificationTimer),clearTimeout(this._hideTimer),clearTimeout(this._revealTimer),document.removeEventListener(Wt,this._onFlyoutShow),document.removeEventListener(Gt,this._onFlyoutHide),document.removeEventListener(Ut,this._onSearchShow),document.removeEventListener(Vt,this._onPanelSet),window.removeEventListener("click",this._onWindowClick),this._prefersLight.removeEventListener("change",this._onColorSchemeChange),super.disconnectedCallback()}}class Ml extends on{static jsonValidationURI="http://v1.schemas.readthedocs.org/addons.flyout.json";static addonEnabledPath="addons.flyout.enabled";static addonName="FlyoutV2";static addonLocalStorageKey="readthedocs-flyout-v2-storage-key";static elementClass=xl;static requiresUrlParam(){return hn.isSinglePageApplication()}}customElements.define(xl.elementName,xl);const Ll=[fs,Fa,es,Yc];!function(e,t){const n=new Gc(e,t);document.addEventListener(Kt,e=>{n.reload(e.detail.data(!0))}),window.addEventListener(Ht,e=>{console.debug("URL Change detected. Triggering a new API call",e),An(n.sendUrlParam())})}([Ml,...Wc.filter(e=>!Ll.includes(e))],[Qc,fl])})()})();
-//# sourceMappingURL=readthedocs-addons-v2.js.map?9189a8217301d106780a
+//# sourceMappingURL=readthedocs-addons-v2.js.map?1e64843f26867c54efc7

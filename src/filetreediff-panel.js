@@ -143,20 +143,44 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     return version ? version.slug : null;
   }
 
+  /**
+   * The version the diff compares against when the reader picked none:
+   * the configured base page's version, else the project's default one.
+   */
+  _getDefaultBaseVersion() {
+    const configured = this._getConfiguredBaseVersion();
+    if (configured) {
+      return configured;
+    }
+    const defaultVersion = objectPath.get(
+      this.config,
+      "projects.current.default_version",
+    );
+    return this._getBaseCandidates().some((v) => v.slug === defaultVersion)
+      ? defaultVersion
+      : null;
+  }
+
   renderDocDiffBase() {
     const candidates = this._getBaseCandidates();
     if (!candidates.length) {
       return nothing;
     }
-    // Reads as "Show diff vs <version>".
+    // Reads as "Show diff vs <version>". The ★ marks the version the diff
+    // compares against unless the reader picks another, like the default
+    // version in the Version list.
+    const defaultBase = this._getDefaultBaseVersion();
     return html`
       <span class="base-label">vs</span>
       <readthedocs-listbox
         class="base-version"
         label="Compare with"
         placeholder="Base version"
-        .options=${candidates.map((v) => ({ value: v.slug, label: v.slug }))}
-        .value=${this.baseVersion || this._getConfiguredBaseVersion() || ""}
+        .options=${candidates.map((v) => ({
+          value: v.slug,
+          label: v.slug === defaultBase ? `${v.slug} ★` : v.slug,
+        }))}
+        .value=${this.baseVersion || this._getDefaultBaseVersion() || ""}
         @change=${this._onBaseChange}
       ></readthedocs-listbox>
     `;
@@ -190,6 +214,23 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
 
   // ---- Changed files ----
 
+  /** The page being read, relative to the version's root (e.g. "index.html"). */
+  _getCurrentFilename() {
+    const root = objectPath.get(
+      this.config,
+      "versions.current.urls.documentation",
+    );
+    const current = this.getCurrentPageUrl();
+    let path = current;
+    if (root && current.startsWith(root)) {
+      path = current.slice(root.length);
+    } else {
+      path = new URL(current).pathname;
+    }
+    path = path.replace(/^\/+/, "");
+    return path === "" || path.endsWith("/") ? `${path}index.html` : path;
+  }
+
   // The same files as the standalone bar's selector, in the bar's own list
   // (which brings a filter box once the list is long).
   renderFileSelect() {
@@ -205,7 +246,7 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
       <readthedocs-listbox
         class="files"
         label="Changed files"
-        placeholder="Files changed"
+        placeholder=${this._getCurrentFilename()}
         .options=${[
           ...toOptions(diffData.added, "Added", "+"),
           ...toOptions(diffData.modified, "Changed", "±"),

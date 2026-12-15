@@ -103,7 +103,7 @@
             // The configured base is recognised, the PR itself is left out.
             expect(select.options.map((o) => o.label)).to.deep.equal([
               "stable",
-              "latest",
+              "latest ★",
             ]);
             expect(select.value).to.equal("latest");
             expect(
@@ -141,6 +141,40 @@
             );
             url.searchParams.delete("readthedocs-diff-base");
             window.history.replaceState({}, "", url);
+          });
+
+          it("names the default version as the base when none was picked", async () => {
+            const config = configWith([file("guide.html")]);
+            config.addons.doc_diff = { enabled: true };
+            config.projects = { current: { default_version: "stable" } };
+            config.versions.active = [
+              { slug: "stable", urls: { documentation: "" } },
+              { slug: "latest", urls: { documentation: "" } },
+              { slug: "1", urls: { documentation: "" } },
+            ];
+            const element = await render(config);
+            const select = element.shadowRoot.querySelector(
+              'readthedocs-listbox[label="Compare with"]',
+            );
+            expect(select.value).to.equal("stable");
+            expect(select.options.map((o) => o.label)).to.deep.equal([
+              "stable ★",
+              "latest",
+            ]);
+          });
+
+          it("names the page being read when it did not change", async () => {
+            const config = configWith([file("guide.html")]);
+            const page = window.location.pathname.split("/").pop();
+            config.versions.current.urls.documentation = new URL(
+              ".",
+              window.location.href,
+            ).href;
+            const element = await render(config);
+            expect(files(element).value).to.not.be.oneOf(
+              files(element).options.map((o) => o.value),
+            );
+            expect(files(element).placeholder).to.equal(page);
           });
 
           describe("Hide removals", () => {

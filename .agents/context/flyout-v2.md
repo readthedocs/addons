@@ -182,6 +182,13 @@ replaced.
 - **The reader can change the version the visual diff compares against**, and
   the UI must make it obvious that it is a comparison. Hence the row reads
   "Show diff vs <version>".
+- **No placeholder words in this view (review asked).** The compare list
+  always names a version: the one picked, else the configured base page's
+  version, else the project's default version. The version used when nothing
+  was picked gets the same ★ as the default in the Version list ("stable ★"),
+  never a word like "base". The files list names the page being read
+  ("index.html") when it is not one of the changed files, instead of "Files
+  changed".
 
 ### How Eric wants the work done
 
