@@ -211,6 +211,14 @@
 
             expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
           });
+
+          it("does not fire when a plaintext-only contenteditable is focused", () => {
+            createPageElement(
+              '<div contenteditable="plaintext-only">Text</div>',
+            ).focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
         });
       });
     </script>

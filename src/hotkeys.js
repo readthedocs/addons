@@ -82,7 +82,7 @@ export class HotKeysElement extends LitElement {
       element.tagName === "TEXTAREA" ||
       element.tagName === "SELECT" ||
       element.getAttribute("role") === "listbox" ||
-      element.contentEditable === "true"
+      element.isContentEditable
     );
   }
 
