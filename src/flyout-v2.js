@@ -9,11 +9,15 @@ import {
   faFileLines,
   faGear,
   faHammer,
+  faCircleHalfStroke,
   faCodeBranch,
   faDownload,
   faHouse,
   faLanguage,
   faMagnifyingGlass,
+  faMoon,
+  faSun,
+  faUpDownLeftRight,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { html, nothing, LitElement } from "lit";
@@ -141,6 +145,7 @@ export class FlyoutV2Element extends LitElement {
     library.add(faBars);
     library.add(faBell, faArrowsRotate, faQuestion);
     library.add(faCodeBranch, faLanguage);
+    library.add(faSun, faMoon, faCircleHalfStroke, faUpDownLeftRight);
     library.add(faDownload);
     library.add(faFileLines);
     library.add(faGear);
@@ -156,6 +161,12 @@ export class FlyoutV2Element extends LitElement {
     // Kept as nodes: Font Awesome's `node` builds a new element on each read.
     this.iconBranch = icon(faCodeBranch, { classes: ["icon"] }).node[0];
     this.iconLanguage = icon(faLanguage, { classes: ["icon"] }).node[0];
+    this.iconPosition = icon(faUpDownLeftRight, { classes: ["icon"] }).node[0];
+    this.themeIcons = {
+      dark: icon(faMoon, { classes: ["icon"] }).node[0],
+      light: icon(faSun, { classes: ["icon"] }).node[0],
+      system: icon(faCircleHalfStroke, { classes: ["icon"] }).node[0],
+    };
     this.iconRefresh = icon(faArrowsRotate, { classes: ["icon"] });
     this.iconExternalLink = icon(faArrowUpRightFromSquare, {
       classes: ["icon"],
@@ -871,6 +882,7 @@ export class FlyoutV2Element extends LitElement {
     return html`
       <readthedocs-listbox
         label="Position"
+        .icon=${this.iconPosition}
         .options=${POSITIONS.map((p) => ({
           value: p,
           label: p.replace("-", " "),
@@ -880,6 +892,7 @@ export class FlyoutV2Element extends LitElement {
       ></readthedocs-listbox>
       <readthedocs-listbox
         label="Theme"
+        .icon=${this.themeIcons[this.theme]}
         .options=${THEMES.map((t) => ({ value: t, label: `${t} theme` }))}
         .value=${this.theme}
         @change=${this._onThemeChange}

@@ -692,6 +692,56 @@
             );
           });
 
+          it("shows the chosen theme as its icon", async () => {
+            const element = await render(config);
+            await pick(element, "Settings");
+
+            const select = root(element).querySelector(
+              '.bar-content readthedocs-listbox[label="Theme"]',
+            );
+            select.value = "light";
+            select.dispatchEvent(new Event("change"));
+            await elementUpdated(element);
+            await elementUpdated(select);
+
+            expect(
+              select.shadowRoot.querySelector(".trigger-label svg").dataset
+                .icon,
+            ).to.equal("sun");
+          });
+
+          it("keeps the theme's name for screen readers", async () => {
+            const element = await render(config);
+            await pick(element, "Settings");
+
+            const select = root(element).querySelector(
+              '.bar-content readthedocs-listbox[label="Theme"]',
+            );
+            select.value = "light";
+            select.dispatchEvent(new Event("change"));
+            await elementUpdated(element);
+            await elementUpdated(select);
+
+            expect(
+              select.shadowRoot
+                .querySelector(".trigger")
+                .getAttribute("aria-label"),
+            ).to.equal("Theme: light theme");
+          });
+
+          it("shows the position list as an icon", async () => {
+            const element = await render(config);
+            await pick(element, "Settings");
+
+            const select = root(element).querySelector(
+              '.bar-content readthedocs-listbox[label="Position"]',
+            );
+            expect(
+              select.shadowRoot.querySelector(".trigger-label svg").dataset
+                .icon,
+            ).to.equal("up-down-left-right");
+          });
+
           it("resolves the system theme to light or dark", async () => {
             flyoutV2.FlyoutV2Addon.setLocalStorage({ theme: "system" });
             const element = await render(config);
