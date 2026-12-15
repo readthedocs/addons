@@ -343,12 +343,13 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - Pinned versions (in the issue) need a field in the Addons API first.
 - A slow DocDiff answer to an earlier request can still be applied (a
   second diff on top of the first, or the old base cached). Manuel chose to
-  fix it in a separate PR, since it affects the classic flyout too. Tracked
-  in #748.
+  fix it in a separate PR, since it affects the classic flyout too: #750
+  (issue #748).
 - After a mouse click in the bar, focus stays there and `/` and `d` do
   nothing: `src/hotkeys.js` treats any focus inside the bar as typing. The
   fix (look through `shadowRoot.activeElement`) also changes the classic
-  bundle, so it goes in a separate PR.
+  bundle, so it is in #749. Once that merges, drop the
+  `READTHEDOCS-FLYOUT-V2` check from `src/hotkeys.js` here.
 - The list of changed files is computed server-side against the configured
   base; only the visual diff follows the reader's base pick.
 - Theme-hardcoded `<readthedocs-notification>` elements get no config under
