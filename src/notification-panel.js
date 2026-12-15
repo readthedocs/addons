@@ -1,14 +1,16 @@
 import { nothing } from "lit";
 
 import styleSheet from "./notification-panel.css";
-import { NotificationElement } from "./notification";
+import { NotificationAddon, NotificationElement } from "./notification";
 
 /**
  * Notification shown under the flyout v2 bell.
  *
- * Reuses the toast's logic (which warning applies, remembering a dismissal)
- * and only swaps the styling. Showing and hiding is the bar's job, so the
- * toast's own auto-dismiss timer is switched off.
+ * Reuses the toast's logic (which warning applies) and only swaps the
+ * styling. Showing and hiding is the bar's job, so the toast's own
+ * auto-dismiss timer and close button are switched off. The toast's
+ * remembered dismissal means "read" here: the notification stays under the
+ * bell, only the bell's unread dot goes away.
  */
 export class NotificationPanelElement extends NotificationElement {
   static elementName = "readthedocs-notification-panel";
@@ -33,29 +35,49 @@ export class NotificationPanelElement extends NotificationElement {
     }
   }
 
-  /** Whether there is a notification for this page that was not dismissed. */
+  // Closed by clicking on it or away from it instead.
+  renderCloseButton() {
+    return nothing;
+  }
+
+  /** Whether there is a notification for this page. */
   hasNotification() {
-    return (
-      this.config !== null &&
-      !this.dismissedTimestamp &&
-      this.getNotificationType() !== null
-    );
+    return this.config !== null && this.getNotificationType() !== null;
+  }
+
+  /** Whether the reader has not seen this notification yet. */
+  isUnread() {
+    return this.hasNotification() && !this.dismissedTimestamp;
+  }
+
+  /** Remember that the reader has seen it, as the toast's dismissal. */
+  markRead() {
+    if (!this.isUnread()) {
+      return;
+    }
+    this.dismissedTimestamp = Date.now();
+    NotificationAddon.setLocalStorage({
+      [this.localStorageKey]: { dismissedTimestamp: this.dismissedTimestamp },
+    });
   }
 
   render() {
-    if (this.config === null || this.dismissedTimestamp) {
+    if (this.config === null) {
       return nothing;
     }
     return this.renderNotification();
   }
 
   updated() {
-    const hasNotification = this.hasNotification();
-    if (hasNotification !== this._lastHasNotification) {
-      this._lastHasNotification = hasNotification;
+    const state = `${this.hasNotification()} ${this.isUnread()}`;
+    if (state !== this._lastHasNotification) {
+      this._lastHasNotification = state;
       this.dispatchEvent(
         new CustomEvent("readthedocs-notification-panel-change", {
-          detail: { hasNotification },
+          detail: {
+            hasNotification: this.hasNotification(),
+            unread: this.isUnread(),
+          },
           bubbles: true,
         }),
       );

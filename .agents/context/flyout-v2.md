@@ -151,6 +151,12 @@ replaced.
   showing"), and a later version that looked like a second box stuck to the
   bar was called busted. It is now a card detached from the bar, exactly as
   wide as the bar, with the notification filling it (review feedback).
+- **No close button; the bell never goes away (review asked).** A click on
+  the notification, anywhere else or Escape closes it. Closing only marks it
+  seen: the bell's green dot means "not seen yet" and the bell stays while
+  the page has a notification, so the reader can bring it back. A seen
+  notification no longer opens by itself. The toast's stored dismissal is
+  reused as "seen".
 
 - **Tell the reader when the page is out of date.** The bar polls for a
   build newer than the one that produced the page and shows "Refresh this

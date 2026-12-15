@@ -409,13 +409,26 @@
               card.width - 2,
             );
 
-            // The bell folds it away and brings it back.
+            // Unread until the reader acts on it: the bell carries a dot.
+            expect(wrap().classList.contains("unread")).to.be.true;
+            // There is no close button: a click on it closes it.
+            expect(panel.shadowRoot.querySelector(".title a.right")).to.be.null;
+            panel.click();
+            await elementUpdated(panel);
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.false;
+            // Seen now, but the bell stays to bring it back.
+            expect(wrap().hidden).to.be.false;
+            expect(wrap().classList.contains("unread")).to.be.false;
             root(element).querySelector(".bell").click();
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.true;
+            // A click anywhere else closes it too.
+            document.body.click();
             await elementUpdated(element);
             expect(wrap().classList.contains("open")).to.be.false;
             root(element).querySelector(".bell").click();
             await elementUpdated(element);
-            expect(wrap().classList.contains("open")).to.be.true;
 
             // Opening the addon list folds it away: one dropdown at a time,
             // and the list paints on top.
@@ -435,24 +448,21 @@
               ),
             );
 
-            // A later page in the same session: only the bell, no repeat.
+            // A later page: a notification already seen does not open by
+            // itself, and the bell is still there.
             element.hamburgerOpen = false;
             element._notificationAnnounced = false;
             element.hasNotification = false;
             panel._lastHasNotification = null;
+            window.sessionStorage.removeItem(
+              "readthedocs-flyout-v2-notification-seen",
+            );
             panel.requestUpdate();
             await elementUpdated(panel);
             await elementUpdated(element);
             expect(wrap().hidden).to.be.false;
             expect(wrap().classList.contains("open")).to.be.false;
-
-            // Closing it for good removes the bell too.
-            root(element).querySelector(".bell").click();
-            await elementUpdated(element);
-            panel.shadowRoot.querySelector(".title a.right").click();
-            await elementUpdated(panel);
-            await elementUpdated(element);
-            expect(wrap().hidden).to.be.true;
+            expect(wrap().classList.contains("unread")).to.be.false;
           });
 
           it("closes what is open on Escape, then clears the search box", async () => {

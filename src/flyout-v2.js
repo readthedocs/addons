@@ -100,6 +100,7 @@ export class FlyoutV2Element extends LitElement {
     activePanel: { state: true },
     hamburgerOpen: { state: true },
     hasNotification: { state: true },
+    notificationUnread: { state: true },
     newBuild: { state: true },
     notificationsOpen: { state: true },
     collapsed: { state: true },
@@ -119,6 +120,7 @@ export class FlyoutV2Element extends LitElement {
     this.hamburgerOpen = false;
     this._openListboxes = new Set();
     this.hasNotification = false;
+    this.notificationUnread = false;
     // The build that replaced the one this page came from, once there is one.
     this.newBuild = null;
     this._buildWatcher = new BuildWatcher({ onNewBuild: this._onNewBuild });
@@ -375,14 +377,17 @@ export class FlyoutV2Element extends LitElement {
 
   // ---- Notifications ----
   // The notification lives in a dropdown under the bell. It opens by itself
-  // once per browser session and folds away after a few seconds; after that
-  // the bell's dot carries it until the reader dismisses it for good.
+  // once per browser session while unread and folds away after a few
+  // seconds. The bell stays as long as the page has a notification, so the
+  // reader can always bring it back; its dot means "not seen yet". Clicking
+  // the bell, the notification or anywhere else marks it as seen.
 
   _onNotificationChange = (e) => {
     this.hasNotification = e.detail.hasNotification;
+    this.notificationUnread = e.detail.unread;
     if (!this.hasNotification) {
       this._closeNotifications();
-    } else if (!this._notificationAnnounced) {
+    } else if (!this._notificationAnnounced && this.notificationUnread) {
       this._notificationAnnounced = true;
       if (this._markNotificationSeen()) {
         this.notificationsOpen = true;
@@ -472,6 +477,18 @@ export class FlyoutV2Element extends LitElement {
     this.notificationsOpen = false;
   }
 
+  // The reader acted on the notification (opened or closed it themselves),
+  // so it has been seen: the unread dot goes away, the bell stays.
+  _markNotificationRead() {
+    this.renderRoot.querySelector("readthedocs-notification-panel")?.markRead();
+  }
+
+  // A click on the notification closes it. Its links still work.
+  _onNotificationClick = () => {
+    this._markNotificationRead();
+    this._closeNotifications();
+  };
+
   // A list opened from the bar: one dropdown at a time, and the bar stays
   // while it is open.
   _onListboxToggle = (e) => {
@@ -489,6 +506,7 @@ export class FlyoutV2Element extends LitElement {
 
   _onBellClick = (e) => {
     e.stopPropagation();
+    this._markNotificationRead();
     if (this.notificationsOpen) {
       this._closeNotifications();
     } else {
@@ -503,6 +521,9 @@ export class FlyoutV2Element extends LitElement {
   // click that reaches the window came from outside the bar.
   _onWindowClick = () => {
     this.hamburgerOpen = false;
+    if (this.notificationsOpen) {
+      this._markNotificationRead();
+    }
     this._closeNotifications();
   };
 
@@ -513,6 +534,9 @@ export class FlyoutV2Element extends LitElement {
       return;
     }
     if (this.hamburgerOpen || this.notificationsOpen) {
+      if (this.notificationsOpen) {
+        this._markNotificationRead();
+      }
       this.hamburgerOpen = false;
       this._closeNotifications();
       return;
@@ -866,7 +890,11 @@ export class FlyoutV2Element extends LitElement {
     // anything to show; the bell only appears when there is.
     return html`
       <div
-        class=${classMap({ "bell-wrap": true, open: this.notificationsOpen })}
+        class=${classMap({
+          "bell-wrap": true,
+          open: this.notificationsOpen,
+          unread: this.notificationUnread || Boolean(this.newBuild),
+        })}
         ?hidden=${!this.hasNotification && !this.newBuild}
       >
         <button
@@ -878,7 +906,11 @@ export class FlyoutV2Element extends LitElement {
         >
           ${this.iconBell.node[0]}
         </button>
-        <div class="bell-dropdown" role="status">
+        <div
+          class="bell-dropdown"
+          role="status"
+          @click=${this._onNotificationClick}
+        >
           ${this.renderNewBuild()}
           ${
             this._notificationsEnabled

@@ -376,7 +376,7 @@
 }
 
 /* Unread dot while the dropdown is folded away. */
-.bell-wrap:not(.open) .bell::after {
+.bell-wrap.unread:not(.open) .bell::after {
   content: "";
   position: absolute;
   top: 0.55em;
