@@ -4,7 +4,7 @@ import { html, nothing } from "lit";
 import { default as objectPath } from "object-path";
 
 import styleSheet from "./filetreediff-panel.css";
-import { FileTreeDiffElement } from "./filetreediff.js";
+import { FileTreeDiffAddon, FileTreeDiffElement } from "./filetreediff.js";
 import {
   DOCDIFF_URL_PARAM,
   DOCDIFF_CHUNK_URL_PARAM,
@@ -17,6 +17,26 @@ import {
 } from "./events";
 import { getQueryParam } from "./utils";
 import "./listbox.js";
+
+// On <html> while removals are hidden; docdiff.document.css hides them.
+const HIDE_REMOVALS_CLASS = "readthedocs-diff-hide-removals";
+const HIDE_REMOVALS_STORAGE_KEY = "flyout-v2-hide-removals";
+
+// A reading preference: it follows the reader across pages, and holds in
+// every view of the bar, not only while Changed files is open. Without a
+// diff on the page the class matches nothing.
+function isHideRemovalsOn() {
+  return Boolean(
+    FileTreeDiffAddon.getLocalStorage()[HIDE_REMOVALS_STORAGE_KEY],
+  );
+}
+
+export function applyHideRemovals() {
+  document.documentElement.classList.toggle(
+    HIDE_REMOVALS_CLASS,
+    isHideRemovalsOn(),
+  );
+}
 
 /**
  * File tree diff UI hosted inside the flyout v2 bar.
@@ -31,6 +51,7 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
 
   static properties = {
     baseVersion: { state: true },
+    hideRemovals: { state: true },
   };
 
   static styles = styleSheet;
@@ -38,6 +59,7 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
   constructor() {
     super();
     this.baseVersion = null;
+    this.hideRemovals = false;
 
     // The link to the visual diff documentation. A plain glyph like the
     // bar's other icons, instead of the standalone bar's filled disc.
@@ -52,12 +74,52 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     // which can be long after DocDiff announced its state. Read the current
     // state from the URL instead of waiting for the next event.
     this.docDiffEnabled = getQueryParam(DOCDIFF_URL_PARAM) === "true";
+    this.hideRemovals = isHideRemovalsOn();
     this.chunks = this.getChunks();
     const chunkFromUrl = parseInt(getQueryParam(DOCDIFF_CHUNK_URL_PARAM));
     this.chunkIndex =
       Math.min(this.chunks.length, Math.max(0, chunkFromUrl)) || 1;
     this.baseVersion = getQueryParam(DOCDIFF_BASE_URL_PARAM);
   }
+
+  // ---- Hide removals ----
+
+  // Only meaningful while the diff is on, so it only shows then.
+  renderDocDiffOptions() {
+    if (!this.docDiffEnabled) {
+      return nothing;
+    }
+    return html`
+      <label class="hide-removals" title="Show only what was added">
+        <input
+          type="checkbox"
+          .checked=${this.hideRemovals}
+          @change=${this._onHideRemovalsChange}
+        />
+        Hide removals
+      </label>
+    `;
+  }
+
+  // Hidden removals are not chunks: the arrows would stop on nothing.
+  getChunkSelector() {
+    return this.hideRemovals
+      ? ".doc-diff-added"
+      : ".doc-diff-added, .doc-diff-removed";
+  }
+
+  _onHideRemovalsChange = (e) => {
+    this.hideRemovals = e.target.checked;
+    FileTreeDiffAddon.setLocalStorage({
+      [HIDE_REMOVALS_STORAGE_KEY]: this.hideRemovals,
+    });
+    applyHideRemovals();
+    this.chunks = this.getChunks();
+    this.chunkIndex = Math.min(this.chunkIndex, this.chunks.length) || 1;
+    if (this.chunks.length) {
+      this.scrollToChunk(this.chunks[this.chunkIndex - 1]);
+    }
+  };
 
   // ---- Base version ----
 
@@ -154,6 +216,8 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     `;
   }
 }
+
+applyHideRemovals();
 
 customElements.define(
   FileTreeDiffPanelElement.elementName,

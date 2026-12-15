@@ -126,6 +126,14 @@ replaced.
   it rewrites plain words to `word~N` with Elasticsearch's AUTO distances
   and leaves quotes, prefix*, filters and tokens with digits or dots alone.
   Remembered in the search addon's localStorage.
+  Changed files has "Hide removals" next to "Show diff vs", shown only
+  while the diff is on (it means nothing otherwise). It puts
+  `readthedocs-diff-hide-removals` on `<html>` (rule in
+  `docdiff.document.css`), steps the arrows only through blocks with
+  additions (`getChunkSelector()` hook), and is a remembered preference
+  applied when the bundle loads, so it holds in every view, not only while
+  Changed files is open. If a panel ever needs several options, give each
+  view a small gear that opens its own options card, as in the #574 video.
 - **Checkboxes share one look** (review feedback): the search filters use
   the same size, colour and spacing as the bar's Auto-hide (`.bar-field`).
   Ticked boxes use the bar's green (`accent-color` on `.container`).

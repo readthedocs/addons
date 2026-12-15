@@ -7,6 +7,7 @@
       import { expect, elementUpdated } from "@open-wc/testing";
       import { runTests } from "@web/test-runner-mocha";
       import "../src/filetreediff-panel";
+      import { FileTreeDiffAddon } from "../src/filetreediff";
 
       const file = (name) => ({
         filename: name,
@@ -140,6 +141,90 @@
             );
             url.searchParams.delete("readthedocs-diff-base");
             window.history.replaceState({}, "", url);
+          });
+
+          describe("Hide removals", () => {
+            let marks;
+
+            const setDiffParam = (on) => {
+              const url = new URL(window.location.href);
+              if (on) {
+                url.searchParams.set("readthedocs-diff", "true");
+              } else {
+                url.searchParams.delete("readthedocs-diff");
+              }
+              window.history.replaceState({}, "", url);
+            };
+
+            const option = (element) =>
+              element.shadowRoot.querySelector(".hide-removals input");
+
+            beforeEach(() => {
+              // What DocDiff leaves on the page: one block with an addition,
+              // one with only a removal.
+              marks = document.createElement("div");
+              marks.innerHTML =
+                '<p><ins class="doc-diff-added">new</ins></p>' +
+                '<p><del class="doc-diff-removed">old</del></p>';
+              document.body.appendChild(marks);
+            });
+
+            afterEach(() => {
+              marks.remove();
+              setDiffParam(false);
+              window.localStorage.removeItem(
+                FileTreeDiffAddon.getAddonLocalStorageKey(),
+              );
+              document.documentElement.classList.remove(
+                "readthedocs-diff-hide-removals",
+              );
+            });
+
+            const diffConfig = () => {
+              const config = configWith([]);
+              config.addons.doc_diff.enabled = true;
+              return config;
+            };
+
+            it("is offered only while the diff is on", async () => {
+              expect(option(await render(diffConfig()))).to.not.exist;
+
+              document
+                .querySelectorAll("readthedocs-filetreediff-panel")
+                .forEach((el) => el.remove());
+              setDiffParam(true);
+              expect(option(await render(diffConfig()))).to.exist;
+            });
+
+            it("hides removals and steps only through additions", async () => {
+              setDiffParam(true);
+              const element = await render(diffConfig());
+              expect(element.chunks.length).to.equal(2);
+
+              option(element).click();
+              await elementUpdated(element);
+              expect(
+                document.documentElement.classList.contains(
+                  "readthedocs-diff-hide-removals",
+                ),
+              ).to.be.true;
+              expect(element.chunks.length).to.equal(1);
+              expect(
+                element.shadowRoot.querySelector(".chunks").textContent,
+              ).to.match(/1\s+of\s+1/);
+            });
+
+            it("is remembered for the next page", async () => {
+              setDiffParam(true);
+              option(await render(diffConfig())).click();
+
+              document
+                .querySelectorAll("readthedocs-filetreediff-panel")
+                .forEach((el) => el.remove());
+              const again = await render(diffConfig());
+              expect(option(again).checked).to.be.true;
+              expect(again.chunks.length).to.equal(1);
+            });
           });
         });
       });

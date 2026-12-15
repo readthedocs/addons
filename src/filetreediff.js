@@ -122,7 +122,8 @@ export class FileTreeDiffElement extends LitElement {
           />
           Show diff
         </label>
-        ${this.renderDocDiffBase()} ${this.renderArrows()}
+        ${this.renderDocDiffBase()} ${this.renderDocDiffOptions()}
+        ${this.renderArrows()}
       `;
     }
     return nothing;
@@ -131,6 +132,16 @@ export class FileTreeDiffElement extends LitElement {
   /** Hook for a control that picks the version to diff against. */
   renderDocDiffBase() {
     return nothing;
+  }
+
+  /** Hook for extra options shown while the diff is on. */
+  renderDocDiffOptions() {
+    return nothing;
+  }
+
+  /** Hook: the marks that make up the chunks the arrows step through. */
+  getChunkSelector() {
+    return ".doc-diff-added, .doc-diff-removed";
   }
 
   previousChunk() {
@@ -257,9 +268,7 @@ export class FileTreeDiffElement extends LitElement {
   };
 
   getChunks() {
-    const chunks = document.querySelectorAll(
-      ".doc-diff-added, .doc-diff-removed",
-    );
+    const chunks = document.querySelectorAll(this.getChunkSelector());
     // These are the nodes we consider a "section for a chunk". The classes
     // `.doc-diff-*` are added to the _word_ that changed, but we want to
     // highlight the parent element of it, being a more important section of the
