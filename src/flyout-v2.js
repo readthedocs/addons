@@ -293,10 +293,21 @@ export class FlyoutV2Element extends LitElement {
     return (
       this.hamburgerOpen ||
       this.notificationsOpen ||
-      this._openListboxes.size > 0 ||
+      this._hasOpenListbox() ||
       this.matches(":hover") ||
       this._hasKeyboardFocus()
     );
+  }
+
+  // A list removed from the page while open (its view was switched away)
+  // never says it closed: forget it, or the bar would never hide again.
+  _hasOpenListbox() {
+    for (const listbox of this._openListboxes) {
+      if (!listbox.isConnected || !listbox.open) {
+        this._openListboxes.delete(listbox);
+      }
+    }
+    return this._openListboxes.size > 0;
   }
 
   // A text field or a control reached with the keyboard. A button that was

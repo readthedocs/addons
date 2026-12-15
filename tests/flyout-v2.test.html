@@ -780,6 +780,28 @@
             bell.blur();
           });
 
+          it("folds by itself after an open list is taken off the page", async () => {
+            const element = await render(config);
+            element.autoHideDelay = 10;
+            const listbox = root(element).querySelector(
+              '.bar-content readthedocs-listbox[label="Version"]',
+            );
+            listbox.show();
+            await elementUpdated(listbox);
+
+            // The view changes under the open list without closing it, as a
+            // new config does.
+            element.activePanel = flyoutV2.PANEL_SETTINGS;
+            await elementUpdated(element);
+            expect(listbox.isConnected).to.be.false;
+
+            const container = root(element).querySelector(".container");
+            container.dispatchEvent(new Event("mouseleave"));
+            await sleep(40);
+            await elementUpdated(element);
+            expect(container.classList.contains("collapsed")).to.be.true;
+          });
+
           it("folds by itself when left alone", async () => {
             const element = await render(config);
             element.autoHideDelay = 10;
