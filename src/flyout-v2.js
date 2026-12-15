@@ -172,6 +172,8 @@ export class FlyoutV2Element extends LitElement {
     this._fileTreeDiffEnabled =
       objectPath.get(this.config, "versions.current.type") === "external" &&
       objectPath.get(this.config, "addons.filetreediff.enabled", false);
+    this._isPullRequestBuild =
+      objectPath.get(this.config, "versions.current.type") === "external";
     // A selector with a single entry is noise.
     this._hasVersions =
       this.config.versions.active.length > 1 &&
@@ -700,27 +702,44 @@ export class FlyoutV2Element extends LitElement {
           : nothing
       }
       ${
-        this._hasVersions
-          ? html`<readthedocs-listbox
-              label="Version"
-              .options=${this.config.versions.active.map((v) => ({
-                value: getLinkWithFilename(v.urls.documentation, filename),
-                label: v.slug === this._defaultVersion ? `${v.slug} ★` : v.slug,
-              }))}
-              .value=${getLinkWithFilename(
-                (
-                  this.config.versions.active.find(
-                    (v) => v.slug === this.config.versions.current.slug,
-                  ) || this.config.versions.current
-                ).urls.documentation,
-                filename,
-              )}
-              @change=${this._onSelectNavigate}
-            ></readthedocs-listbox>`
-          : nothing
+        this._isPullRequestBuild
+          ? this.renderPullRequestBuild()
+          : this._hasVersions
+            ? html`<readthedocs-listbox
+                label="Version"
+                .options=${this.config.versions.active.map((v) => ({
+                  value: getLinkWithFilename(v.urls.documentation, filename),
+                  label:
+                    v.slug === this._defaultVersion ? `${v.slug} ★` : v.slug,
+                }))}
+                .value=${getLinkWithFilename(
+                  (
+                    this.config.versions.active.find(
+                      (v) => v.slug === this.config.versions.current.slug,
+                    ) || this.config.versions.current
+                  ).urls.documentation,
+                  filename,
+                )}
+                @change=${this._onSelectNavigate}
+              ></readthedocs-listbox>`
+            : nothing
       }
       ${this.renderProjectDetails()}
     `;
+  }
+
+  // A pull request build is not one of the project's versions: a version
+  // list would show nothing selected (or a version of the same name) and
+  // invite switching away. Name the pull request instead, as plain text
+  // that links to it (#574).
+  renderPullRequestBuild() {
+    const { slug, urls } = this.config.versions.current;
+    return html`<a
+      class="pr-build"
+      href=${urls?.vcs || nothing}
+      title="Pull request build"
+      >#${slug}</a
+    >`;
   }
 
   // Downloads and the project's pages on Read the Docs, as part of the

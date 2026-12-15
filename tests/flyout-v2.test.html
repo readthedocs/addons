@@ -255,6 +255,30 @@
             ]);
           });
 
+          it("names a pull request build instead of offering versions", async () => {
+            config.versions.current = {
+              slug: "777",
+              type: "external",
+              downloads: {},
+              urls: {
+                documentation:
+                  "https://project--777.org.readthedocs.build/en/777/",
+                vcs: "https://github.com/o/r/pull/777",
+              },
+            };
+            const element = await render(config);
+            expect(
+              root(element).querySelector(
+                '.bar-content readthedocs-listbox[label="Version"]',
+              ),
+            ).to.not.exist;
+            const build = root(element).querySelector(".bar-content .pr-build");
+            expect(build.textContent.trim()).to.equal("#777");
+            expect(build.getAttribute("href")).to.equal(
+              "https://github.com/o/r/pull/777",
+            );
+          });
+
           it("shows changed files only on external versions, and opens on them", async () => {
             expect(listLabels(await render(config))).to.not.include(
               "Changed files",

@@ -628,6 +628,23 @@
   margin: 0;
 }
 
+/* The pull request a PR build comes from, where the version list would
+ * be: same colour and padding as the list buttons, but plain text. */
+.pr-build {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0.2em 0.4em;
+  border-radius: 0.25em;
+  color: var(--readthedocs-flyout-v2-active-color);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pr-build:hover {
+  background-color: var(--readthedocs-flyout-v2-hover-background-color);
+}
+
 .bar-links {
   display: flex;
   align-items: center;

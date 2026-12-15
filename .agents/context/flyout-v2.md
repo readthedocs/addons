@@ -100,6 +100,12 @@ replaced.
   heading (Language, Version, Download, Position, Theme, Compare with), or
   as the filter's placeholder once it has more than ten options. No labels
   next to the buttons, no sidebar explaining settings.
+- **Pull request builds show "#<number>" instead of the version list**
+  (#574 drawing: "PR build, no dropdown, just text"). The PR is not in
+  `versions.active`, so the list showed "Version" with nothing selected and
+  invited switching away. The number links to the pull request. The local
+  mock names its PR build "v1.0", which *is* an active version, so it does
+  not show the old problem; tests use a "777" build.
 - **The default version is marked with ★ in the version list** (e.g.
   "stable ★"). #574 asks for a "branch + star" icon; review accepted the
   plain star until there is a better icon. Pinned versions are tracked in
