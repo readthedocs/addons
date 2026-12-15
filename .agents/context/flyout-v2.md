@@ -146,6 +146,12 @@ waits for the person who made it.
   PR had added were removed: they are not part of the addons. The PR
   description's images now point at the last commit that had them, so it
   still renders. Do not add screenshots to the branch again.
+- **The bar's files are named `-panel` like the others**:
+  `src/flyout-panel.js`, `src/flyout-panel.css`,
+  `tests/flyout-panel.test.html`. Names outside the file system keep "v2":
+  the `readthedocs-flyout-v2` element, its `--readthedocs-flyout-v2-*` CSS
+  properties, the opt-in parameter and cookie, the stored preferences and
+  the `readthedocs-addons-v2.js` bundle.
 - **Production must not be affected by the preview**. The v2 code lives in a
   separate file that only opted-in readers download; the production bundle
   only gained the opt-in check (`src/addons-v2-loader.js`, about 1.7 KB
@@ -340,18 +346,18 @@ These were judgment calls made to fill gaps. They are fair game to change.
 
 ## Map of the code
 
-| File                                                                                                                                  | What to know                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `src/flyout-v2.js`, `.css`                                                                                                            | The bar. `PANEL_*` constants are the views. `_switchPanel` is the one place a view changes.          |
-| `src/search-panel.js`, `.css`                                                                                                         | The always-visible search box. Its results card is positioned against the bar, not the panel.        |
-| `src/filetreediff-panel.js`, `.css`                                                                                                   | Subclass of `FileTreeDiffElement`; swaps in list boxes for the base version and the files via hooks. |
-| `src/listbox.js`, `.css`                                                                                                              | The dropdown used everywhere in the bar. Tells the bar when it opens so the bar stays put.           |
-| `src/build-watcher.js`                                                                                                                | Polls API v3 for a newer build. No UI; the bar renders the notice under the bell.                    |
-| `src/notification-panel.js`, `.css`                                                                                                   | Subclass of `NotificationElement`; the bar decides when it shows.                                    |
-| `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                        | Small hooks added for the panels. Classic behaviour is unchanged.                                    |
-| `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                            | The opt-in check and hand-off, and the two bundles' entry points.                                    |
-| `public/flyout-v2.html`                                                                                                               | Demo page for `npm run dev`.                                                                         |
-| `tests/flyout-v2.test.html`, `tests/addons-v2-loader.test.html`, `tests/search-panel.test.html`, `tests/filetreediff-panel.test.html` | The v2 tests.                                                                                        |
+| File                                                                                                                                     | What to know                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/flyout-panel.js`, `.css`                                                                                                            | The bar. `PANEL_*` constants are the views. `_switchPanel` is the one place a view changes.          |
+| `src/search-panel.js`, `.css`                                                                                                            | The always-visible search box. Its results card is positioned against the bar, not the panel.        |
+| `src/filetreediff-panel.js`, `.css`                                                                                                      | Subclass of `FileTreeDiffElement`; swaps in list boxes for the base version and the files via hooks. |
+| `src/listbox.js`, `.css`                                                                                                                 | The dropdown used everywhere in the bar. Tells the bar when it opens so the bar stays put.           |
+| `src/build-watcher.js`                                                                                                                   | Polls API v3 for a newer build. No UI; the bar renders the notice under the bell.                    |
+| `src/notification-panel.js`, `.css`                                                                                                      | Subclass of `NotificationElement`; the bar decides when it shows.                                    |
+| `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                           | Small hooks added for the panels. Classic behaviour is unchanged.                                    |
+| `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                               | The opt-in check and hand-off, and the two bundles' entry points.                                    |
+| `public/flyout-v2.html`                                                                                                                  | Demo page for `npm run dev`.                                                                         |
+| `tests/flyout-panel.test.html`, `tests/addons-v2-loader.test.html`, `tests/search-panel.test.html`, `tests/filetreediff-panel.test.html` | The v2 tests.                                                                                        |
 
 ## Traps that cost time
 

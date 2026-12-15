@@ -18,7 +18,7 @@ import { html, nothing, LitElement } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { default as objectPath } from "object-path";
 
-import styleSheet from "./flyout-v2.css";
+import styleSheet from "./flyout-panel.css";
 import { collectDefaults } from "./defaults";
 import {
   AddonBase,
@@ -69,7 +69,7 @@ const DEFAULT_THEME = "dark";
 const AUTO_HIDE_DELAY = 4000;
 // How long a mouse rests on the hidden bar's handle before it comes back, so
 // heading for the browser's tabs past the top edge does not pull it down.
-// Keep in step with the hover transition-delay in flyout-v2.css.
+// Keep in step with the hover transition-delay in flyout-panel.css.
 const REVEAL_DELAY = 150;
 // How long a notification stays open under the bell before folding away.
 const NOTIFICATION_SHOW_DELAY = 8000;
