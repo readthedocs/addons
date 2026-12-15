@@ -255,6 +255,14 @@
             ]);
           });
 
+          it("opens the Read the Docs mark in a new tab", async () => {
+            const link = root(await render(config)).querySelector(
+              "a.bar-branding",
+            );
+            expect(link.target).to.equal("_blank");
+            expect(link.rel).to.equal("noopener");
+          });
+
           it("names a pull request build instead of offering versions", async () => {
             config.versions.current = {
               slug: "777",

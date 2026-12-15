@@ -806,6 +806,8 @@ export class FlyoutV2Element extends LitElement {
           this.config.projects.current.slug,
         )}"
         title="Hosted by Read the Docs"
+        target="_blank"
+        rel="noopener"
       >
         <img src="${READTHEDOCS_LOGO}" alt="Read the Docs" />
       </a>

@@ -669,6 +669,8 @@ class Ha extends Va{constructor(e){if(super(e),this.it=ct,e.type!==Wa)throw Erro
         class="bar-branding"
         href="${sn("https://about.readthedocs.com/","flyout",this.config.projects.current.slug)}"
         title="Hosted by Read the Docs"
+        target="_blank"
+        rel="noopener"
       >
         <img src="${ls}" alt="Read the Docs" />
       </a>
@@ -743,4 +745,4 @@ class Ha extends Va{constructor(e){if(super(e),this.it=ct,e.type!==Wa)throw Erro
         ${this.renderNotifications()} ${this.renderBranding()}
       </div>
     `}_onFlyoutShow=()=>{this._switchPanel(fl)};_onFlyoutHide=()=>{this._minimise()};_onSearchShow=()=>{this._searchEnabled&&(this._switchPanel(fl),this.updateComplete.then(()=>this._searchPanel()?.focusInput()))};_onPanelSet=e=>{e.detail?.panel&&this._switchPanel(e.detail.panel)};connectedCallback(){super.connectedCallback(),this._startBuildWatcher(),document.addEventListener(Wt,this._onFlyoutShow),document.addEventListener(Gt,this._onFlyoutHide),document.addEventListener(Ut,this._onSearchShow),document.addEventListener(Vt,this._onPanelSet),window.addEventListener("click",this._onWindowClick),this._prefersLight.addEventListener("change",this._onColorSchemeChange)}disconnectedCallback(){this._buildWatcher.stop(),clearTimeout(this._notificationTimer),clearTimeout(this._hideTimer),clearTimeout(this._revealTimer),document.removeEventListener(Wt,this._onFlyoutShow),document.removeEventListener(Gt,this._onFlyoutHide),document.removeEventListener(Ut,this._onSearchShow),document.removeEventListener(Vt,this._onPanelSet),window.removeEventListener("click",this._onWindowClick),this._prefersLight.removeEventListener("change",this._onColorSchemeChange),super.disconnectedCallback()}}class xl extends on{static jsonValidationURI="http://v1.schemas.readthedocs.org/addons.flyout.json";static addonEnabledPath="addons.flyout.enabled";static addonName="FlyoutV2";static addonLocalStorageKey="readthedocs-flyout-v2-storage-key";static elementClass=wl;static requiresUrlParam(){return hn.isSinglePageApplication()}}customElements.define(wl.elementName,wl);const Ml=[us,qa,Ja,Uc];!function(e,t){const n=new Wc(e,t);document.addEventListener(Kt,e=>{n.reload(e.detail.data(!0))}),window.addEventListener(Ht,e=>{console.debug("URL Change detected. Triggering a new API call",e),An(n.sendUrlParam())})}([xl,...Qc.filter(e=>!Ml.includes(e))],[Fc,ul])})()})();
-//# sourceMappingURL=readthedocs-addons-v2.js.map?b85f6ec7838d446bdc90
+//# sourceMappingURL=readthedocs-addons-v2.js.map?7948cd88d4235ef5a2e0
