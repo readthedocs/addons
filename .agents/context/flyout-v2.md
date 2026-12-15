@@ -18,7 +18,7 @@ the production `readthedocs-addons.js`. The production bundle checks for
 does anything else; when either is set it loads the v2 bundle from the same
 place and stops, otherwise it runs the classic addons exactly as before. The
 v2 bundle leaves out the classic flyout, search modal, notification toast and
-file tree diff bar, whose UIs the bar hosts (`src/init-v2.js`).
+file tree diff bar, whose UIs the bar hosts (`src/init-panel.js`).
 
 ## Decisions
 
@@ -148,7 +148,8 @@ waits for the person who made it.
   still renders. Do not add screenshots to the branch again.
 - **The bar's files are named `-panel` like the others**:
   `src/flyout-panel.js`, `src/flyout-panel.css`,
-  `tests/flyout-panel.test.html`. Names outside the file system keep "v2":
+  `tests/flyout-panel.test.html` and the bundle's entry point
+  `src/init-panel.js`. Names outside the file system keep "v2":
   the `readthedocs-flyout-v2` element, its `--readthedocs-flyout-v2-*` CSS
   properties, the opt-in parameter and cookie, the stored preferences and
   the `readthedocs-addons-v2.js` bundle.
@@ -355,7 +356,7 @@ These were judgment calls made to fill gaps. They are fair game to change.
 | `src/build-watcher.js`                                                                                                                   | Polls API v3 for a newer build. No UI; the bar renders the notice under the bell.                    |
 | `src/notification-panel.js`, `.css`                                                                                                      | Subclass of `NotificationElement`; the bar decides when it shows.                                    |
 | `src/filetreediff.js`, `src/notification.js`, `src/docdiff.js`                                                                           | Small hooks added for the panels. Classic behaviour is unchanged.                                    |
-| `src/addons-v2-loader.js`, `src/init.js`, `src/init-v2.js`                                                                               | The opt-in check and hand-off, and the two bundles' entry points.                                    |
+| `src/addons-v2-loader.js`, `src/init.js`, `src/init-panel.js`                                                                            | The opt-in check and hand-off, and the two bundles' entry points.                                    |
 | `public/flyout-v2.html`                                                                                                                  | Demo page for `npm run dev`.                                                                         |
 | `tests/flyout-panel.test.html`, `tests/addons-v2-loader.test.html`, `tests/search-panel.test.html`, `tests/filetreediff-panel.test.html` | The v2 tests.                                                                                        |
 
@@ -363,7 +364,7 @@ These were judgment calls made to fill gaps. They are fair game to change.
 
 - **CSS variables only exist if the document adopts them.** The bar's
   `@layer defaults { :root { ... } }` block is `flyoutV2DefaultStyleSheet`,
-  adopted by `init-v2.js` next to `defaultStyleSheet`. Tests must do the same
+  adopted by `init-panel.js` next to `defaultStyleSheet`. Tests must do the same
   or offsets resolve to nothing and layout assertions lie.
 - **Nothing may run in the production bundle before the opt-in check.** Each
   addon module registers its custom elements when it is evaluated, and the
