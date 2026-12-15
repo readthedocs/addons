@@ -224,6 +224,13 @@ waits for the person who made it.
   the bar with the classic flyout, and approved from screenshots: they say
   what each list is without a label. `<readthedocs-listbox>` takes a
   `leadingIcon` for this; it is skipped when `icon` replaces the text.
+- **Theme and Position are icons in Settings**, like Download. Theme shows
+  the chosen theme: moon (dark), sun (light), circle-half-stroke (system,
+  kept over a sun-and-moon icon that Font Awesome Free does not have and a
+  line-style icon set would not match). Position shows one fixed
+  up-down-left-right icon, picked from six Font Awesome options; the bar's
+  place on the screen and the list's check mark say which one is chosen, so
+  the icon need not change. Custom SVGs were ruled out.
 - **Download is a download icon with a chevron**, in the same green as
   Language and Version (picked over the word, and over a grey icon among the
   project links: those leave the page, this opens a list that belongs with
@@ -428,8 +435,8 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - **`dist/` is committed.** Rebuild with `npx webpack --mode=production`
   after every source change, and expect it to conflict when merging `main`
   (take either side, then rebuild).
-- **The bar's own icon nodes (`iconBranch`, `iconLanguage`) can be in one
-  place at a time.** The Version list and the PR link share `iconBranch`
+- **The bar's own icon nodes (`iconBranch`, `iconLanguage`, `iconPosition`,
+  `themeIcons`) can be in one place at a time.** The Version list and the PR link share `iconBranch`
   because they never render together; anywhere else, use `.cloneNode(true)`.
 - **The dev mock's `versions.active[]` entries need `aliases`.** Without them
   the classic stable/latest notification check throws on a non-PR build and
