@@ -104,7 +104,7 @@ replaced.
   (#574 drawing: "PR build, no dropdown, just text"). The PR is not in
   `versions.active`, so the list showed "Version" with nothing selected and
   invited switching away. The number links to the pull request. The local
-  mock names its PR build "v1.0", which *is* an active version, so it does
+  mock names its PR build "v1.0", which _is_ an active version, so it does
   not show the old problem; tests use a "777" build.
 - **The default version is marked with ★ in the version list** (e.g.
   "stable ★"). #574 asks for a "branch + star" icon; review accepted the
