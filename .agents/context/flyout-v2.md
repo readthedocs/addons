@@ -157,13 +157,17 @@ replaced.
   showing"), and a later version that looked like a second box stuck to the
   bar was called busted. It is now a card detached from the bar, exactly as
   wide as the bar, with the notification filling it (review feedback).
-- **The X folds the notification away; the bell never goes away (review
-  asked).** The X, a click outside or Escape close it. A click on the
-  notification itself leaves it open, so its text can be selected (an
-  earlier "click it to close" was rejected for that). Closing marks it seen:
-  the bell's green dot means "not seen yet" and the bell stays while the page
-  has a notification, so the reader can bring it back. A seen notification no
-  longer opens by itself. The toast's stored dismissal is reused as "seen".
+- **Unread notifications open by themselves; only hiding by hand reads
+  them (review asked).** While the reader has not seen it, the notification
+  opens on every page for 8 seconds and then folds away; the bell's green
+  dot stays, because folding away on its own means it was not seen. The X,
+  the bell, a click outside or Escape hide it by hand: that marks it seen,
+  the dot goes away and it no longer opens by itself. Opening it from the
+  bell does not mark it seen. A click on the notification itself leaves it
+  open, so its text can be selected (an earlier "click it to close" was
+  rejected for that). The bell stays while the page has a notification, so
+  it can be brought back. The toast's stored dismissal is reused as "seen".
+  This replaced "once per browser session".
 
 - **Tell the reader when the page is out of date.** The bar polls for a
   build newer than the one that produced the page and shows "Refresh this
@@ -227,8 +231,6 @@ These were judgment calls made to fill gaps. They are fair game to change.
   was dropped after a UX review.
 - A pull request build opens on Changed files when nothing is remembered.
   Settings is never the remembered view.
-- The notification opens by itself once per browser session for 8 seconds;
-  afterwards only the bell's dot shows.
 - The build watcher (`src/build-watcher.js`) asks once on load, then every
   15 seconds while a build is running and every 5 minutes otherwise, never
   from a hidden tab, and stops once it has found a newer build. It asks for

@@ -67,9 +67,6 @@
           window.localStorage.removeItem(
             NotificationAddon.getAddonLocalStorageKey(),
           );
-          window.sessionStorage.removeItem(
-            "readthedocs-flyout-v2-notification-seen",
-          );
           // The element is reused between tests: start each one expanded,
           // with nothing open and nothing announced.
           const existing = document.querySelector("readthedocs-flyout-v2");
@@ -400,7 +397,7 @@
             expect(element._buildWatcher._running).to.be.false;
           });
 
-          it("announces a notification once per session under the bell", async () => {
+          it("announces a notification under the bell until it is hidden by hand", async () => {
             let element = await render(withPullRequestNotification(config));
             const panel = root(element).querySelector(
               "readthedocs-notification-panel",
@@ -409,7 +406,7 @@
             await elementUpdated(element);
             const wrap = () => root(element).querySelector(".bell-wrap");
 
-            // First time this session: the dropdown opens by itself.
+            // Not seen yet: the dropdown opens by itself.
             expect(panel.shadowRoot.textContent).to.contain(
               "pull request build",
             );
@@ -429,6 +426,25 @@
             );
 
             // Unread until the reader acts on it: the bell carries a dot.
+            expect(wrap().classList.contains("unread")).to.be.true;
+            // Folding away on its own is not reading it: the dot stays and
+            // the next page opens it again.
+            element._closeNotifications();
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.false;
+            expect(wrap().classList.contains("unread")).to.be.true;
+            element._notificationAnnounced = false;
+            element.hasNotification = false;
+            panel._lastHasNotification = null;
+            panel.requestUpdate();
+            await elementUpdated(panel);
+            await elementUpdated(element);
+            expect(wrap().classList.contains("open")).to.be.true;
+            // Opening it from the bell does not count either; hiding it does.
+            element._closeNotifications();
+            await elementUpdated(element);
+            root(element).querySelector(".bell").click();
+            await elementUpdated(element);
             expect(wrap().classList.contains("unread")).to.be.true;
             // A click on the notification itself (selecting text) keeps it.
             panel.shadowRoot.querySelector(".title").click();
@@ -476,9 +492,6 @@
             element._notificationAnnounced = false;
             element.hasNotification = false;
             panel._lastHasNotification = null;
-            window.sessionStorage.removeItem(
-              "readthedocs-flyout-v2-notification-seen",
-            );
             panel.requestUpdate();
             await elementUpdated(panel);
             await elementUpdated(element);

@@ -73,8 +73,6 @@ const AUTO_HIDE_DELAY = 4000;
 const REVEAL_DELAY = 150;
 // How long a notification stays open under the bell before folding away.
 const NOTIFICATION_SHOW_DELAY = 8000;
-// The notification opens by itself once per browser session.
-const NOTIFICATION_SEEN_KEY = "readthedocs-flyout-v2-notification-seen";
 
 const DOWNLOAD_NAMES = { pdf: "PDF", epub: "EPUB", htmlzip: "HTML" };
 
@@ -381,12 +379,14 @@ export class FlyoutV2Element extends LitElement {
   };
 
   // ---- Notifications ----
-  // The notification lives in a dropdown under the bell. It opens by itself
-  // once per browser session while unread and folds away after a few
-  // seconds. The bell stays as long as the page has a notification, so the
-  // reader can always bring it back; its dot means "not seen yet". The bell,
-  // the X, a click outside or Escape close it and mark it as seen; a click
-  // on the notification itself leaves it open, so its text can be selected.
+  // The notification lives in a dropdown under the bell. While the reader
+  // has not seen it, it opens by itself on every page and folds away after a
+  // few seconds; the bell's green dot stays, since folding away on its own
+  // does not mean it was read. Hiding it by hand (the X, the bell, a click
+  // outside, Escape) marks it seen and the dot goes away. The bell stays as
+  // long as the page has a notification, so it can always be brought back.
+  // A click on the notification itself leaves it open, so its text can be
+  // selected.
 
   _onNotificationChange = (e) => {
     this.hasNotification = e.detail.hasNotification;
@@ -395,10 +395,8 @@ export class FlyoutV2Element extends LitElement {
       this._closeNotifications();
     } else if (!this._notificationAnnounced && this.notificationUnread) {
       this._notificationAnnounced = true;
-      if (this._markNotificationSeen()) {
-        this.notificationsOpen = true;
-        this._scheduleNotificationsClose();
-      }
+      this.notificationsOpen = true;
+      this._scheduleNotificationsClose();
     }
   };
 
@@ -454,17 +452,6 @@ export class FlyoutV2Element extends LitElement {
     `;
   }
 
-  // Returns whether this is the first time this session.
-  _markNotificationSeen() {
-    try {
-      const seen = window.sessionStorage.getItem(NOTIFICATION_SEEN_KEY);
-      window.sessionStorage.setItem(NOTIFICATION_SEEN_KEY, "true");
-      return !seen;
-    } catch (error) {
-      return true;
-    }
-  }
-
   _scheduleNotificationsClose() {
     clearTimeout(this._notificationTimer);
     this._notificationTimer = setTimeout(() => {
@@ -511,8 +498,8 @@ export class FlyoutV2Element extends LitElement {
 
   _onBellClick = (e) => {
     e.stopPropagation();
-    this._markNotificationRead();
     if (this.notificationsOpen) {
+      this._markNotificationRead();
       this._closeNotifications();
     } else {
       // Opened on purpose: stays until closed.
