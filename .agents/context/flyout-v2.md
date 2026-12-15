@@ -126,8 +126,9 @@ waits for the person who made it.
 
 #### How Eric wants the work done
 
-- Always keep the PR description current, with screenshots hot-linked from
-  `docs/screenshots/` on the branch.
+- Always keep the PR description current. He also had screenshots
+  hot-linked from `docs/screenshots/` on the branch; Manuel removed them
+  from the PR (see below).
 - Check the UI in a real browser and find problems yourself before he does.
 - Use taste: pick what matters most rather than implementing everything, and
   keep interactions clean.
@@ -141,6 +142,10 @@ waits for the person who made it.
   `.gitattributes` marks `dist/**`, the lock files and `.agents/context/**`
   as `linguist-generated`, so GitHub folds them by default and reviewers
   see the source changes first.
+- **No screenshots committed to the PR.** The `docs/screenshots/` PNGs this
+  PR had added were removed: they are not part of the addons. The PR
+  description's images now point at the last commit that had them, so it
+  still renders. Do not add screenshots to the branch again.
 - **Production must not be affected by the preview**. The v2 code lives in a
   separate file that only opted-in readers download; the production bundle
   only gained the opt-in check (`src/addons-v2-loader.js`, about 1.7 KB
