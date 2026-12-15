@@ -144,6 +144,12 @@ replaced.
   the same size, colour and spacing as the bar's Auto-hide (`.bar-field`).
   Ticked boxes use the bar's green (`accent-color` on `.container`).
 
+- **The help icon (?) is always in the bar, before the bell (review
+  asked).** It used to live only inside Changed files. It points at the
+  help for what the bar shows: the visual diff page in Changed files, the
+  Addons page everywhere else. The reviewer also accepted "always the Addons
+  page" if per-view links turn out to be a bad idea.
+
 ### Notifications
 
 - **The notification lives inside the bell**, as a dropdown. A version that

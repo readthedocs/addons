@@ -1,5 +1,3 @@
-import { library, icon } from "@fortawesome/fontawesome-svg-core";
-import { faQuestion } from "@fortawesome/free-solid-svg-icons";
 import { html, nothing } from "lit";
 import { default as objectPath } from "object-path";
 
@@ -60,11 +58,6 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     super();
     this.baseVersion = null;
     this.hideRemovals = false;
-
-    // The link to the visual diff documentation. A plain glyph like the
-    // bar's other icons, instead of the standalone bar's filled disc.
-    library.add(faQuestion);
-    this.iconCircleInfo = icon(faQuestion, { classes: ["icon"] });
   }
 
   connectedCallback() {
@@ -80,6 +73,11 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
     this.chunkIndex =
       Math.min(this.chunks.length, Math.max(0, chunkFromUrl)) || 1;
     this.baseVersion = getQueryParam(DOCDIFF_BASE_URL_PARAM);
+  }
+
+  // The bar has its own help link, always in the same place.
+  renderHelpLink() {
+    return nothing;
   }
 
   // ---- Hide removals ----

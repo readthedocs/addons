@@ -5,6 +5,7 @@ import {
   faBars,
   faArrowsRotate,
   faBell,
+  faQuestion,
   faFileLines,
   faGear,
   faHammer,
@@ -36,6 +37,7 @@ import {
 
 import "./search-panel.js";
 import "./filetreediff-panel.js";
+import { VISUAL_DIFF_HELP_URL } from "./filetreediff.js";
 import "./listbox.js";
 import "./notification-panel.js";
 
@@ -46,6 +48,8 @@ export const flyoutV2DefaultStyleSheet = collectDefaults([styleSheet]);
 // The main view: search plus the build's details (language, version,
 // downloads, project links).
 export const PANEL_MENU = "menu";
+export const ADDONS_HELP_URL =
+  "https://docs.readthedocs.com/platform/stable/addons.html";
 export const PANEL_FILEDIFF = "filetreediff";
 export const PANEL_SETTINGS = "settings";
 
@@ -135,7 +139,7 @@ export class FlyoutV2Element extends LitElement {
 
     library.add(faArrowUpRightFromSquare);
     library.add(faBars);
-    library.add(faBell, faArrowsRotate);
+    library.add(faBell, faArrowsRotate, faQuestion);
     library.add(faDownload);
     library.add(faFileLines);
     library.add(faGear);
@@ -146,6 +150,7 @@ export class FlyoutV2Element extends LitElement {
 
     this.iconBars = icon(faBars, { classes: ["icon"] });
     this.iconBell = icon(faBell, { classes: ["icon"] });
+    this.iconHelp = icon(faQuestion, { classes: ["icon"] });
     this.iconDownload = icon(faDownload, { classes: ["icon"] });
     this.iconRefresh = icon(faArrowsRotate, { classes: ["icon"] });
     this.iconExternalLink = icon(faArrowUpRightFromSquare, {
@@ -828,6 +833,24 @@ export class FlyoutV2Element extends LitElement {
     `;
   }
 
+  // Always in the bar, before the bell. Points at the help for what the bar
+  // shows: the visual diff in Changed files, Addons in general elsewhere.
+  renderHelp() {
+    const visualDiff = this.activePanel === PANEL_FILEDIFF;
+    return html`
+      <a
+        class="bar-button bar-help"
+        href=${visualDiff ? VISUAL_DIFF_HELP_URL : ADDONS_HELP_URL}
+        title=${visualDiff ? "Help: visual diff" : "Help: Read the Docs Addons"}
+        aria-label="Help"
+        target="_blank"
+        rel="noopener"
+      >
+        ${this.iconHelp.node[0]}
+      </a>
+    `;
+  }
+
   // After the bell in every view.
   renderBranding() {
     return html`
@@ -1001,7 +1024,8 @@ export class FlyoutV2Element extends LitElement {
         <div class="bar-content panel-${this.activePanel}">
           ${this.renderBarContent()}
         </div>
-        ${this.renderNotifications()} ${this.renderBranding()}
+        ${this.renderHelp()} ${this.renderNotifications()}
+        ${this.renderBranding()}
       </div>
     `;
   }

@@ -22,6 +22,9 @@ import { AddonBase } from "./utils";
 
 const SCROLL_OFFSET_Y = 0.1;
 
+export const VISUAL_DIFF_HELP_URL =
+  "https://docs.readthedocs.com/platform/stable/visual-diff.html";
+
 export class FileTreeDiffElement extends LitElement {
   static elementName = "readthedocs-filetreediff";
 
@@ -248,15 +251,19 @@ export class FileTreeDiffElement extends LitElement {
             class="version"
             >#${this.config.versions.current.slug}</a
           >
-          <a
-            href="https://docs.readthedocs.com/platform/stable/visual-diff.html"
-            title="Open documentation"
-            target="_blank"
-            >${this.iconCircleInfo.node[0]}</a
-          >
+          ${this.renderHelpLink()}
         </div>
       </div>
     `;
+  }
+
+  renderHelpLink() {
+    return html`<a
+      href="${VISUAL_DIFF_HELP_URL}"
+      title="Open documentation"
+      target="_blank"
+      >${this.iconCircleInfo.node[0]}</a
+    >`;
   }
 
   _handleDocDiffShow = (event) => {

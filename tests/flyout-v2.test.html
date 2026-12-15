@@ -272,6 +272,25 @@
             expect(link.rel).to.equal("noopener");
           });
 
+          it("always shows help for what the bar shows", async () => {
+            const element = await render(config);
+            const help = () => root(element).querySelector("a.bar-help");
+            expect(help().href).to.equal(
+              "https://docs.readthedocs.com/platform/stable/addons.html",
+            );
+            expect(help().target).to.equal("_blank");
+            element.activePanel = "filetreediff";
+            await elementUpdated(element);
+            expect(help().href).to.equal(
+              "https://docs.readthedocs.com/platform/stable/visual-diff.html",
+            );
+            element.activePanel = "settings";
+            await elementUpdated(element);
+            expect(help().href).to.equal(
+              "https://docs.readthedocs.com/platform/stable/addons.html",
+            );
+          });
+
           it("names a pull request build instead of offering versions", async () => {
             config.versions.current = {
               slug: "777",
