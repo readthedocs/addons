@@ -73,6 +73,14 @@
   outline-offset: 1px;
 }
 
+/* An icon in place of the text (e.g. Download), still green with a
+ * chevron like the other lists. */
+.trigger.has-icon .trigger-label svg {
+  display: block;
+  width: 0.95em;
+  height: 0.95em;
+}
+
 .trigger-label {
   overflow: hidden;
   text-overflow: ellipsis;

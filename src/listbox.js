@@ -31,6 +31,9 @@ let nextId = 0;
  * - `placeholder`: shown on the button when no option matches `value`.
  * - `options`: `[{ value, label, group }]`. Options sharing a `group` are
  *   listed under that heading.
+ * - `icon`: an icon node. When set, the button shows it in place of the
+ *   text; `label` still names the list for screen readers, the tooltip and
+ *   the list's heading.
  *
  * The list is shown in the top layer (the Popover API), so it is never
  * clipped by the bar's own scrolling.
@@ -43,6 +46,7 @@ export class ListboxElement extends LitElement {
     placeholder: { type: String },
     options: { attribute: false },
     value: { attribute: false },
+    icon: { attribute: false },
     open: { type: Boolean, reflect: true },
     query: { state: true },
     activeIndex: { state: true },
@@ -62,6 +66,7 @@ export class ListboxElement extends LitElement {
     this.placeholder = "";
     this.options = [];
     this.value = "";
+    this.icon = null;
     this.open = false;
     this.query = "";
     this.activeIndex = -1;
@@ -356,7 +361,11 @@ export class ListboxElement extends LitElement {
 
     return html`
       <button
-        class=${classMap({ trigger: true, placeholder: !selected })}
+        class=${classMap({
+          trigger: true,
+          placeholder: !selected,
+          "has-icon": Boolean(this.icon),
+        })}
         type="button"
         aria-haspopup="listbox"
         aria-expanded=${this.open}
@@ -365,7 +374,7 @@ export class ListboxElement extends LitElement {
         @click=${this._onTriggerClick}
         @keydown=${this._onTriggerKeydown}
       >
-        <span class="trigger-label">${text}</span>
+        <span class="trigger-label">${this.icon || text}</span>
         ${this.iconChevron.node[0]}
       </button>
       <div class="popup" popover="manual" @keydown=${this._onPopupKeydown}>

@@ -8,6 +8,7 @@ import {
   faFileLines,
   faGear,
   faHammer,
+  faDownload,
   faHouse,
   faMagnifyingGlass,
   faXmark,
@@ -133,6 +134,7 @@ export class FlyoutV2Element extends LitElement {
     library.add(faArrowUpRightFromSquare);
     library.add(faBars);
     library.add(faBell, faArrowsRotate);
+    library.add(faDownload);
     library.add(faFileLines);
     library.add(faGear);
     library.add(faHammer);
@@ -142,6 +144,7 @@ export class FlyoutV2Element extends LitElement {
 
     this.iconBars = icon(faBars, { classes: ["icon"] });
     this.iconBell = icon(faBell, { classes: ["icon"] });
+    this.iconDownload = icon(faDownload, { classes: ["icon"] });
     this.iconRefresh = icon(faArrowsRotate, { classes: ["icon"] });
     this.iconExternalLink = icon(faArrowUpRightFromSquare, {
       classes: ["icon"],
@@ -753,6 +756,7 @@ export class FlyoutV2Element extends LitElement {
         this._hasDownloads
           ? html`<readthedocs-listbox
               label="Download"
+              .icon=${this.iconDownload.node[0]}
               .options=${Object.entries(
                 this.config.versions.current.downloads,
               ).map(([name, url]) => ({

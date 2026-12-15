@@ -153,11 +153,20 @@
               "Version",
               "Download",
             ]);
-            // Each button shows the current choice, or what it is for.
+            // Each button shows the current choice; Download shows an icon,
+            // named for screen readers.
             const shown = [...lists].map((l) =>
               l.shadowRoot.querySelector(".trigger").textContent.trim(),
             );
-            expect(shown).to.deep.equal(["en", "latest", "Download"]);
+            expect(shown).to.deep.equal(["en", "latest", ""]);
+            const download = root(element).querySelector(
+              '.bar-content readthedocs-listbox[label="Download"]',
+            );
+            const trigger = download.shadowRoot.querySelector(".trigger");
+            expect(trigger.classList.contains("has-icon")).to.be.true;
+            expect(trigger.querySelector(".chevron")).to.exist;
+            expect(trigger.querySelector("svg")).to.exist;
+            expect(trigger.getAttribute("aria-label")).to.equal("Download");
             expect(
               root(element).querySelector(
                 ".bar-content readthedocs-search-panel",

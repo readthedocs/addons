@@ -110,6 +110,12 @@ replaced.
   "stable ★"). #574 asks for a "branch + star" icon; review accepted the
   plain star until there is a better icon. Pinned versions are tracked in
   #747 (they need an Addons API field first).
+- **Download is a download icon with a chevron**, in the same green as
+  Language and Version (review picked this over the word, and over a grey
+  icon among the project links: those leave the page, this opens a list
+  that belongs with version and language). The list's "Download" heading
+  and the tooltip name it. `<readthedocs-listbox>` takes an `icon` for
+  this.
 - **Downloads are a dropdown like versions**, not a list or footer that
   widens the bar. The button goes back to "Download" after a pick.
 - **Settings holds configuration only**: position, theme, auto-hide, and the
