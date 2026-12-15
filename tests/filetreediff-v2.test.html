@@ -6,7 +6,7 @@
     <script type="module">
       import { expect, elementUpdated } from "@open-wc/testing";
       import { runTests } from "@web/test-runner-mocha";
-      import "../src/filetreediff-v2";
+      import { applyHideRemovals } from "../src/filetreediff-v2";
       import { FileTreeDiffAddon } from "../src/filetreediff";
 
       const file = (name) => ({
@@ -256,6 +256,19 @@
               const again = await render(diffConfig());
               expect(option(again).checked).to.be.true;
               expect(again.chunks.length).to.equal(1);
+            });
+
+            it("reads as off when the stored preference is corrupt", () => {
+              window.localStorage.setItem(
+                FileTreeDiffAddon.getAddonLocalStorageKey(),
+                "{not json",
+              );
+              expect(() => applyHideRemovals()).to.not.throw();
+              expect(
+                document.documentElement.classList.contains(
+                  "readthedocs-diff-hide-removals",
+                ),
+              ).to.be.false;
             });
           });
         });

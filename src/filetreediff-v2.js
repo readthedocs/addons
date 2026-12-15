@@ -23,10 +23,16 @@ const HIDE_REMOVALS_STORAGE_KEY = "flyout-v2-hide-removals";
 // A reading preference: it follows the reader across pages, and holds in
 // every view of the bar, not only while Changed files is open. Without a
 // diff on the page the class matches nothing.
+// This runs when the bundle loads: storage that is blocked or holds
+// something that is not JSON must not stop the bar, so it reads as off.
 function isHideRemovalsOn() {
-  return Boolean(
-    FileTreeDiffAddon.getLocalStorage()[HIDE_REMOVALS_STORAGE_KEY],
-  );
+  try {
+    return Boolean(
+      FileTreeDiffAddon.getLocalStorage()[HIDE_REMOVALS_STORAGE_KEY],
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function applyHideRemovals() {
