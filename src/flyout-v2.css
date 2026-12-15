@@ -521,6 +521,14 @@
 
 .hamburger {
   flex-shrink: 0;
+  /* Room for its hover background against the bar's edge. */
+  margin-left: 0.25em;
+}
+
+.container.top-right .hamburger,
+.container.bottom-right .hamburger {
+  margin-left: 0;
+  margin-right: 0.25em;
 }
 
 .hamburger-trigger {
