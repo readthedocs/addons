@@ -179,7 +179,6 @@ export class FileTreeDiffV2Element extends FileTreeDiffElement {
       <span class="compare">
         <span class="base-label">vs</span>
         <readthedocs-listbox
-          class="base-version"
           label="Compare with"
           placeholder="Base version"
           .options=${candidates.map((v) => ({
@@ -251,7 +250,7 @@ export class FileTreeDiffV2Element extends FileTreeDiffElement {
       }));
     return html`
       <readthedocs-listbox
-        class="files"
+        name="files"
         label="Changed files"
         placeholder=${this._getCurrentFilename()}
         .options=${[

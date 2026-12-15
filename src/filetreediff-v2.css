@@ -45,7 +45,7 @@
 }
 
 /* Long paths would stretch the bar; the open list still shows them whole. */
-:host > div > div > readthedocs-listbox.files {
+:host > div > div > readthedocs-listbox[name="files"] {
   --readthedocs-listbox-max-width: 14em;
 }
 
