@@ -148,6 +148,21 @@
             ]);
           });
 
+          it("says how many pages matched", async () => {
+            payload = { ...hits, count: 12 };
+            const element = await render();
+            await type(element, "pip");
+            expect(
+              element.shadowRoot.querySelector(".results-count").textContent,
+            ).to.match(/^\s*12 pages with results\s*$/);
+
+            payload = { ...hits, count: 1, results: hits.results.slice(0, 1) };
+            await type(element, "pip install");
+            expect(
+              element.shadowRoot.querySelector(".results-count").textContent,
+            ).to.match(/^\s*1 page with results\s*$/);
+          });
+
           it("shows hits with a badge for results from other projects", async () => {
             const element = await render();
             await type(element, "pip");

@@ -177,7 +177,13 @@ export class SearchPanelElement extends LitElement {
   }
 
   renderResults(data) {
+    // ``count`` is every page that matched, also those past the first page
+    // of results the API returns.
+    const pages = data.count ?? data.results.length;
     return html`
+      <p class="results-title results-count">
+        ${pages} ${pages === 1 ? "page" : "pages"} with results
+      </p>
       ${data.results.map(
         (result) => html`
           <div class="hit-block">
