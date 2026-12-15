@@ -58,11 +58,21 @@
 
 :host > div > .title > .right {
   display: flex;
-  margin-left: auto;
+  align-items: center;
+  justify-content: center;
+  /* Same target and hover as the bar's other controls. */
+  width: 1.6em;
+  height: 1.6em;
+  margin: -0.3em -0.3em -0.3em auto;
+  border-radius: 0.25em;
   color: var(--readthedocs-notification-panel-muted-color);
 }
 
 :host > div > .title > .right:hover {
+  background-color: var(
+    --readthedocs-flyout-v2-hover-background-color,
+    rgba(255, 255, 255, 0.08)
+  );
   color: var(--readthedocs-notification-panel-title-color);
 }
 

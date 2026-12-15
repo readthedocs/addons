@@ -181,6 +181,10 @@ waits for the person who made it.
 
 #### Dropdowns and settings
 
+- **Every control has that hover, not only the icons.** The checkbox labels
+  (Auto-hide, Show diff, Hide removals, the search filters) and the
+  notification's X get the same padding, rounded corners and light hover
+  background as the list buttons and links.
 - **Pull request builds show "#<number>" instead of the version list** ("if it
   confuses, it has to be fixed"; also the #574 drawing: "PR build, no
   dropdown, just text"). The PR is not in `versions.active`, so the list

@@ -657,9 +657,18 @@
   display: flex;
   align-items: center;
   gap: 0.4em;
+  /* Same target and hover as the bar's other controls. */
+  min-height: 24px;
+  padding: 0.2em 0.4em;
+  border-radius: 0.25em;
   color: var(--readthedocs-flyout-v2-muted-color);
   white-space: nowrap;
   cursor: pointer;
+}
+
+.bar-field:hover {
+  background-color: var(--readthedocs-flyout-v2-hover-background-color);
+  color: var(--readthedocs-flyout-v2-item-link-color);
 }
 
 .bar-field input {

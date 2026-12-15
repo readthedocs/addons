@@ -183,8 +183,16 @@ form input::placeholder {
   display: flex;
   align-items: center;
   gap: 0.4em;
+  /* Same target and hover as the bar's other controls. */
+  min-height: 24px;
+  padding: 0.2em 0.4em;
+  border-radius: 0.25em;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.filters label:hover {
+  background-color: var(--readthedocs-search-panel-hover-background-color);
 }
 
 .filters input {
