@@ -60,6 +60,28 @@
 
 /* ---- Bar ---- */
 
+/* Every icon in the bar (hamburger, search, help, bell, logo) gets the
+ * same target as the page links: a 2em box centred in the row that lights
+ * up on hover. */
+.hamburger-trigger,
+.bar-button,
+.bell,
+.bar-branding {
+  box-sizing: border-box;
+  height: 2em;
+  margin-block: calc((var(--readthedocs-flyout-v2-row-height) - 2em) / 2);
+  border-radius: 0.25em;
+}
+
+.hamburger-trigger:hover,
+.hamburger.open .hamburger-trigger,
+.bar-button:hover,
+.bell:hover,
+.bell-wrap.open .bell,
+.bar-branding:hover {
+  background-color: var(--readthedocs-flyout-v2-hover-background-color);
+}
+
 .container {
   position: fixed;
   z-index: 3000;
@@ -357,8 +379,7 @@
   align-items: center;
   justify-content: center;
   min-width: 24px;
-  height: var(--readthedocs-flyout-v2-row-height);
-  padding: 0 0.3em;
+  padding: 0 0.5em;
   border: none;
   background: none;
   cursor: pointer;
@@ -379,8 +400,8 @@
 .bell-wrap.unread:not(.open) .bell::after {
   content: "";
   position: absolute;
-  top: 0.55em;
-  right: 0.1em;
+  top: 0.35em;
+  right: 0.3em;
   width: 0.4em;
   height: 0.4em;
   border-radius: 50%;
@@ -480,8 +501,7 @@
   align-items: center;
   justify-content: center;
   min-width: 24px;
-  height: var(--readthedocs-flyout-v2-row-height);
-  padding: 0 0.3em;
+  padding: 0 0.5em;
   border: none;
   background: none;
   cursor: pointer;
@@ -507,7 +527,6 @@
   background: none;
   border: none;
   cursor: pointer;
-  height: var(--readthedocs-flyout-v2-row-height);
   padding: 0 0.6em;
   color: var(--readthedocs-flyout-v2-muted-color);
   display: flex;
@@ -595,8 +614,7 @@
   align-items: center;
   justify-content: center;
   min-width: 24px;
-  height: var(--readthedocs-flyout-v2-row-height);
-  padding: 0 0.3em;
+  padding: 0 0.4em;
   opacity: 0.85;
 }
 

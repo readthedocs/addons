@@ -150,6 +150,10 @@ replaced.
   Addons page everywhere else. The reviewer also accepted "always the Addons
   page" if per-view links turn out to be a bad idea.
 
+- **Every icon in the bar has the same hover (review asked).** Hamburger,
+  search, help, bell and logo use the page links' target: a 2em box,
+  centred in the row, with the light hover background.
+
 ### Notifications
 
 - **The notification lives inside the bell**, as a dropdown. A version that
