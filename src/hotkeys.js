@@ -8,6 +8,19 @@ import {
   EVENT_READTHEDOCS_DOCDIFF_HIDE,
 } from "./events";
 
+// Input types that don't take text, so focus on them isn't typing.
+const NON_TEXT_INPUT_TYPES = [
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+];
+
 export class HotKeysElement extends LitElement {
   static elementName = "readthedocs-hotkeys";
 
@@ -64,8 +77,10 @@ export class HotKeysElement extends LitElement {
       return false;
     }
     return (
-      element.tagName === "INPUT" ||
+      (element.tagName === "INPUT" &&
+        !NON_TEXT_INPUT_TYPES.includes(element.type)) ||
       element.tagName === "TEXTAREA" ||
+      element.tagName === "SELECT" ||
       element.getAttribute("role") === "listbox" ||
       element.contentEditable === "true"
     );

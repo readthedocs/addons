@@ -12,6 +12,7 @@
 
       let config;
       let shadowHost;
+      let pageElement;
 
       // Attach an open shadow root holding `innerHTML` to a neutral custom host
       // (or to `tagName`), and return the root.
@@ -21,6 +22,16 @@
         root.innerHTML = innerHTML;
         document.body.append(shadowHost);
         return root;
+      }
+
+      // Add the element in `html` to the page, outside any shadow root, and
+      // return it.
+      function createPageElement(html) {
+        const template = document.createElement("template");
+        template.innerHTML = html;
+        pageElement = template.content.firstElementChild;
+        document.body.append(pageElement);
+        return pageElement;
       }
 
       // Press the key with `code` and return how many of `eventNames` fired.
@@ -68,6 +79,10 @@
           if (shadowHost) {
             shadowHost.remove();
             shadowHost = undefined;
+          }
+          if (pageElement) {
+            pageElement.remove();
+            pageElement = undefined;
           }
         });
 
@@ -156,6 +171,45 @@
             root.querySelector("button").focus();
 
             expect(pressKey("Slash", searchEvents)).to.equal(0);
+          });
+        });
+
+        describe("HotKeys focus in the page", () => {
+          beforeEach(async () => {
+            new hotkeys.HotKeysAddon(config);
+            await elementUpdated(document.querySelector("readthedocs-hotkeys"));
+          });
+
+          it("fires when a checkbox is focused", () => {
+            createPageElement('<input type="checkbox" />').focus();
+
+            expect(pressKey("Slash", searchEvents)).to.equal(1);
+          });
+
+          it("does not fire when a search input is focused", () => {
+            createPageElement('<input type="search" />').focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
+
+          it("does not fire when a number input is focused", () => {
+            createPageElement('<input type="number" />').focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
+
+          it("does not fire when a textarea is focused", () => {
+            createPageElement("<textarea></textarea>").focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
+
+          it("does not fire when a select is focused", () => {
+            createPageElement(
+              "<select><option>One</option><option>Two</option></select>",
+            ).focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
           });
         });
       });
