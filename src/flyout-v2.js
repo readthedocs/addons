@@ -9,8 +9,10 @@ import {
   faFileLines,
   faGear,
   faHammer,
+  faCodeBranch,
   faDownload,
   faHouse,
+  faLanguage,
   faMagnifyingGlass,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
@@ -138,6 +140,7 @@ export class FlyoutV2Element extends LitElement {
     library.add(faArrowUpRightFromSquare);
     library.add(faBars);
     library.add(faBell, faArrowsRotate, faQuestion);
+    library.add(faCodeBranch, faLanguage);
     library.add(faDownload);
     library.add(faFileLines);
     library.add(faGear);
@@ -150,6 +153,9 @@ export class FlyoutV2Element extends LitElement {
     this.iconBell = icon(faBell, { classes: ["icon"] });
     this.iconHelp = icon(faQuestion, { classes: ["icon"] });
     this.iconDownload = icon(faDownload, { classes: ["icon"] });
+    // Kept as nodes: Font Awesome's `node` builds a new element on each read.
+    this.iconBranch = icon(faCodeBranch, { classes: ["icon"] }).node[0];
+    this.iconLanguage = icon(faLanguage, { classes: ["icon"] }).node[0];
     this.iconRefresh = icon(faArrowsRotate, { classes: ["icon"] });
     this.iconExternalLink = icon(faArrowUpRightFromSquare, {
       classes: ["icon"],
@@ -711,6 +717,7 @@ export class FlyoutV2Element extends LitElement {
         this._hasLanguages
           ? html`<readthedocs-listbox
               label="Language"
+              .leadingIcon=${this.iconLanguage}
               .options=${translations
                 .concat(current)
                 .sort((a, b) => a.language.code.localeCompare(b.language.code))
@@ -729,6 +736,7 @@ export class FlyoutV2Element extends LitElement {
           : this._hasVersions
             ? html`<readthedocs-listbox
                 label="Version"
+                .leadingIcon=${this.iconBranch}
                 .options=${this.config.versions.active.map((v) => ({
                   value: getLinkWithFilename(v.urls.documentation, filename),
                   label:
@@ -760,7 +768,7 @@ export class FlyoutV2Element extends LitElement {
       class="pr-build"
       href=${urls?.vcs || nothing}
       title="Pull request build"
-      >#${slug}</a
+      >${this.iconBranch}#${slug}</a
     >`;
   }
 

@@ -34,6 +34,8 @@ let nextId = 0;
  * - `icon`: an icon node. When set, the button shows it in place of the
  *   text; `label` still names the list for screen readers, the tooltip and
  *   the list's heading.
+ * - `leadingIcon`: an icon node shown before the text, to say what the list
+ *   is (Language, Version) without a label.
  *
  * The list is shown in the top layer (the Popover API), so it is never
  * clipped by the bar's own scrolling.
@@ -47,6 +49,7 @@ export class ListboxElement extends LitElement {
     options: { attribute: false },
     value: { attribute: false },
     icon: { attribute: false },
+    leadingIcon: { attribute: false },
     open: { type: Boolean, reflect: true },
     query: { state: true },
     activeIndex: { state: true },
@@ -67,6 +70,7 @@ export class ListboxElement extends LitElement {
     this.options = [];
     this.value = "";
     this.icon = null;
+    this.leadingIcon = null;
     this.open = false;
     this.query = "";
     this.activeIndex = -1;
@@ -374,6 +378,11 @@ export class ListboxElement extends LitElement {
         @click=${this._onTriggerClick}
         @keydown=${this._onTriggerKeydown}
       >
+        ${
+          this.leadingIcon && !this.icon
+            ? html`<span class="leading-icon">${this.leadingIcon}</span>`
+            : nothing
+        }
         <span class="trigger-label">${this.icon || text}</span>
         ${this.iconChevron.node[0]}
       </button>

@@ -81,6 +81,17 @@
   height: 0.95em;
 }
 
+/* An icon before the text that says what the list is (Language, Version). */
+.leading-icon {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.leading-icon svg {
+  width: 0.85em;
+  height: 0.85em;
+}
+
 .trigger-label {
   overflow: hidden;
   text-overflow: ellipsis;

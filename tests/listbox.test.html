@@ -59,6 +59,33 @@
             expect(trigger(element).textContent.trim()).to.equal("Pick one");
           });
 
+          it("shows a leading icon before the current choice", async () => {
+            const svg = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "svg",
+            );
+            const element = await render({
+              options: versions(3),
+              value: "/en/v1/",
+              leadingIcon: svg,
+            });
+            expect(
+              trigger(element).querySelector(".leading-icon svg"),
+            ).to.equal(svg);
+          });
+
+          it("leaves out the leading icon when an icon replaces the text", async () => {
+            const svg = () =>
+              document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            const element = await render({
+              options: versions(3),
+              icon: svg(),
+              leadingIcon: svg(),
+            });
+            expect(trigger(element).querySelector(".leading-icon")).to.not
+              .exist;
+          });
+
           it("opens on click and changes only when an option is picked", async () => {
             const element = await render({
               options: versions(3),

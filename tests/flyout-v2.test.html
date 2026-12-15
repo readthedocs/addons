@@ -192,6 +192,28 @@
             ).to.exist;
           });
 
+          it("marks the language list with its icon", async () => {
+            const element = await render(config);
+            expect(
+              root(element)
+                .querySelector(
+                  '.bar-content readthedocs-listbox[label="Language"]',
+                )
+                .shadowRoot.querySelector(".leading-icon svg"),
+            ).to.exist;
+          });
+
+          it("marks the version list with its icon", async () => {
+            const element = await render(config);
+            expect(
+              root(element)
+                .querySelector(
+                  '.bar-content readthedocs-listbox[label="Version"]',
+                )
+                .shadowRoot.querySelector(".leading-icon svg"),
+            ).to.exist;
+          });
+
           it("marks the project's default version in the version list", async () => {
             config.projects.current.default_version = "stable";
             const element = await render(config);
@@ -308,6 +330,22 @@
             expect(build.getAttribute("href")).to.equal(
               "https://github.com/o/r/pull/777",
             );
+          });
+
+          it("marks a pull request build with the branch icon", async () => {
+            config.versions.current = {
+              slug: "777",
+              type: "external",
+              downloads: {},
+              urls: {
+                documentation:
+                  "https://project--777.org.readthedocs.build/en/777/",
+                vcs: "https://github.com/o/r/pull/777",
+              },
+            };
+            const element = await render(config);
+            expect(root(element).querySelector(".bar-content .pr-build svg")).to
+              .exist;
           });
 
           it("shows changed files only on external versions, and opens on them", async () => {

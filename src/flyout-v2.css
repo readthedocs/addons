@@ -680,12 +680,18 @@
 .pr-build {
   display: flex;
   align-items: center;
+  gap: 0.4em;
   min-height: 24px;
   padding: 0.2em 0.4em;
   border-radius: 0.25em;
   color: var(--readthedocs-flyout-v2-active-color);
   text-decoration: none;
   white-space: nowrap;
+}
+
+.pr-build svg {
+  width: 0.85em;
+  height: 0.85em;
 }
 
 .pr-build:hover {
