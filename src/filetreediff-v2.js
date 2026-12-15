@@ -35,11 +35,8 @@ function isHideRemovalsOn() {
   }
 }
 
-export function applyHideRemovals() {
-  document.documentElement.classList.toggle(
-    HIDE_REMOVALS_CLASS,
-    isHideRemovalsOn(),
-  );
+export function applyHideRemovals(on = isHideRemovalsOn()) {
+  document.documentElement.classList.toggle(HIDE_REMOVALS_CLASS, on);
 }
 
 /**
@@ -148,10 +145,14 @@ export class FileTreeDiffV2Element extends FileTreeDiffElement {
 
   _onHideRemovalsChange = (e) => {
     this.hideRemovals = e.target.checked;
-    FileTreeDiffAddon.setLocalStorage({
-      [HIDE_REMOVALS_STORAGE_KEY]: this.hideRemovals,
-    });
-    applyHideRemovals();
+    try {
+      FileTreeDiffAddon.setLocalStorage({
+        [HIDE_REMOVALS_STORAGE_KEY]: this.hideRemovals,
+      });
+    } catch {
+      // Blocked, full or corrupt storage: it applies to this page only.
+    }
+    applyHideRemovals(this.hideRemovals);
     this.chunks = this.getChunks();
     this.chunkIndex = Math.min(this.chunkIndex, this.chunks.length) || 1;
     if (this.chunks.length) {

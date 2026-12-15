@@ -272,6 +272,24 @@
               ).to.be.false;
             });
 
+            it("hides removals when the preference can't be saved", async () => {
+              setDiffParam(true);
+              const element = await render(diffConfig());
+              window.localStorage.setItem(
+                FileTreeDiffAddon.getAddonLocalStorageKey(),
+                "{not json",
+              );
+              option(element).click();
+              await elementUpdated(element);
+
+              expect(
+                document.documentElement.classList.contains(
+                  "readthedocs-diff-hide-removals",
+                ),
+              ).to.be.true;
+              expect(element.chunks.length).to.equal(1);
+            });
+
             describe("Chunk arrows", () => {
               const arrow = (element, name) =>
                 element.shadowRoot.querySelector(
