@@ -93,6 +93,10 @@ export class DocDiffElement extends LitElement {
 
     this.originalBody = null;
     this.cachedRemoteResponse = null;
+
+    // Incremented on each `compare()` and `disableDocDiff()`, so an answer
+    // from the embed API that is no longer the latest one is ignored.
+    this.requestId = 0;
   }
 
   loadConfig(config) {
@@ -153,6 +157,9 @@ export class DocDiffElement extends LitElement {
       return;
     }
 
+    const requestId = ++this.requestId;
+    const isLatest = () => requestId === this.requestId && this.enabled;
+
     let promiseData;
     if (this.cachedRemoteResponse !== null) {
       promiseData = Promise.resolve(this.cachedRemoteResponse);
@@ -169,10 +176,18 @@ export class DocDiffElement extends LitElement {
 
     promiseData
       .then((data) => {
+        // Ignore answers for a request that was superseded, or that arrive
+        // after the diff was turned off.
+        if (!isLatest()) {
+          return;
+        }
         this.cachedRemoteResponse = data;
         this.performDiff(this.cachedRemoteResponse.content);
       })
       .finally(() => {
+        if (!isLatest()) {
+          return;
+        }
         const event = new CustomEvent(EVENT_READTHEDOCS_ROOT_DOM_CHANGED);
         document.dispatchEvent(event);
       })
@@ -256,6 +271,7 @@ export class DocDiffElement extends LitElement {
     window.history.replaceState({}, "", url);
 
     this.enabled = false;
+    this.requestId++;
     document.querySelector(this.rootSelector).replaceWith(this.originalBody);
 
     const event = new CustomEvent(EVENT_READTHEDOCS_ROOT_DOM_CHANGED);

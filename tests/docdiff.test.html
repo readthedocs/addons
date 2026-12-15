@@ -7,11 +7,20 @@
   </head>
   <body>
     <script type="module">
-      import { expect, waitUntil, elementUpdated } from "@open-wc/testing";
+      import {
+        expect,
+        waitUntil,
+        elementUpdated,
+        aTimeout,
+      } from "@open-wc/testing";
       import { runTests } from "@web/test-runner-mocha";
       import { default as sinon } from "sinon";
       import { default as nise } from "nise";
-      import { EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW } from "../src/events";
+      import {
+        EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW,
+        EVENT_READTHEDOCS_DOCDIFF_HIDE,
+        EVENT_READTHEDOCS_ROOT_DOM_CHANGED,
+      } from "../src/events";
       import * as docdiff from "../src/docdiff";
 
       let server;
@@ -87,6 +96,120 @@
             await elementUpdated(element);
             // The request shouldn't be done because the root selector is not found in the current document.
             expect(server.requests).to.have.length(0);
+          });
+        });
+
+        describe("DocDiff with slow embed API answers", () => {
+          let element;
+
+          const embedResponse = (title) =>
+            JSON.stringify({
+              url: "http://project.readthedocs.io/en/latest/index.html",
+              fragment: null,
+              content: `<main><section><h1>${title}</h1></section></main>`,
+              external: false,
+            });
+
+          const show = () =>
+            document.dispatchEvent(
+              new CustomEvent(EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW),
+            );
+          const hide = () =>
+            document.dispatchEvent(
+              new CustomEvent(EVENT_READTHEDOCS_DOCDIFF_HIDE),
+            );
+
+          beforeEach(() => {
+            // Answer each request by hand, to control when it arrives.
+            server.respondImmediately = false;
+
+            new docdiff.DocDiffAddon(config);
+            element = document.querySelector("readthedocs-docdiff");
+            // Start from the original page and an empty cache.
+            element.disableDocDiff();
+            element.cachedRemoteResponse = null;
+          });
+
+          afterEach(() => {
+            element.disableDocDiff();
+            element.cachedRemoteResponse = null;
+          });
+
+          it("doesn't diff the page when the answer arrives after turning the diff off", async () => {
+            show();
+            hide();
+            server.requests[0].respond(200, {}, embedResponse("Late title"));
+            await aTimeout(50);
+
+            const marks = document.querySelectorAll(
+              "main .doc-diff-added, main .doc-diff-removed",
+            );
+            expect(marks.length).to.equal(0);
+          });
+
+          it("applies only the latest answer when the diff is turned off and on again", async () => {
+            show();
+            hide();
+            show();
+            expect(server.requests).to.have.length(2);
+
+            server.requests[0].respond(200, {}, embedResponse("Stale title"));
+            await aTimeout(50);
+            server.requests[1].respond(200, {}, embedResponse("Latest title"));
+            await aTimeout(50);
+
+            const main = document.querySelector("main");
+            expect(main.textContent).to.not.contain("Stale title");
+            expect(main.textContent).to.contain("Latest title");
+          });
+
+          it("applies a cached answer once when the diff is turned off and on again", async () => {
+            // The page with one word changed, so diffing twice shows the word twice.
+            element.cachedRemoteResponse = {
+              content: document
+                .querySelector("main")
+                .outerHTML.replace("New title", "Cached title"),
+            };
+
+            show();
+            hide();
+            show();
+            await aTimeout(50);
+
+            const text = document.querySelector("main").textContent;
+            expect(text.split("Cached").length - 1).to.equal(1);
+          });
+
+          it("doesn't announce a DOM change for a stale answer", async () => {
+            let events = 0;
+            const countEvent = () => events++;
+            document.addEventListener(
+              EVENT_READTHEDOCS_ROOT_DOM_CHANGED,
+              countEvent,
+            );
+
+            show();
+            hide();
+            server.requests[0].respond(200, {}, embedResponse("Late title"));
+            await aTimeout(50);
+
+            document.removeEventListener(
+              EVENT_READTHEDOCS_ROOT_DOM_CHANGED,
+              countEvent,
+            );
+            // Only the event from turning the diff off.
+            expect(events).to.equal(1);
+          });
+
+          it("doesn't cache a stale answer", async () => {
+            show();
+            hide();
+            show();
+
+            server.requests[0].respond(200, {}, embedResponse("Stale title"));
+            await aTimeout(50);
+
+            expect(element.cachedRemoteResponse).to.be.null;
           });
         });
       });
