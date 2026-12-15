@@ -1,5 +1,52 @@
+/* The page theme takes precedence over the OS preference. Keep the scheme
+   local to diff markup so other documentation styles are unaffected. */
+:where(
+  html.dark,
+  html[data-theme="dark"],
+  html[data-mode="dark"],
+  html[data-color="dark"],
+  body[data-theme="dark"],
+  body[data-md-color-scheme="slate"]
+) {
+  --_readthedocs-docdiff-scheme: dark;
+}
+
+:where(
+  html.light,
+  html[data-theme="light"],
+  html[data-mode="light"],
+  html[data-color="light"],
+  body[data-theme="light"],
+  body[data-md-color-scheme="default"]
+) {
+  --_readthedocs-docdiff-scheme: light;
+}
+
+body[data-theme="auto"] {
+  --_readthedocs-docdiff-scheme: light dark;
+}
+
+@supports (color: light-dark(black, white)) {
+  :where(.doc-diff-added, .doc-diff-removed, .doc-diff-chunk-selected) {
+    color-scheme: var(--_readthedocs-docdiff-scheme, light dark);
+    color: var(--readthedocs-docdiff-color, light-dark(#24292f, #f4f0e8));
+    --_readthedocs-docdiff-added: light-dark(rgb(171, 242, 188), #173f2c);
+    --_readthedocs-docdiff-removed: light-dark(
+      rgba(255, 129, 130, 0.4),
+      #502c34
+    );
+    --_readthedocs-docdiff-selected: light-dark(
+      rgba(254, 250, 212, 0.6),
+      #4a3a16
+    );
+  }
+}
+
 .doc-diff-added {
-  background-color: rgb(171, 242, 188);
+  background-color: var(
+    --readthedocs-docdiff-added-background-color,
+    var(--_readthedocs-docdiff-added, rgb(171, 242, 188))
+  );
   text-decoration: none;
 }
 
@@ -7,10 +54,16 @@
 }
 
 .doc-diff-removed {
-  background-color: rgba(255, 129, 130, 0.4);
+  background-color: var(
+    --readthedocs-docdiff-removed-background-color,
+    var(--_readthedocs-docdiff-removed, rgba(255, 129, 130, 0.4))
+  );
   text-decoration: none;
 }
 
 .doc-diff-chunk-selected {
-  background-color: rgba(254, 250, 212, 0.6);
+  background-color: var(
+    --readthedocs-docdiff-selected-background-color,
+    var(--_readthedocs-docdiff-selected, rgba(254, 250, 212, 0.6))
+  );
 }
