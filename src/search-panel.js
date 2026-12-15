@@ -87,6 +87,10 @@ export class SearchPanelElement extends LitElement {
     this.filters = [];
     this.fuzzy = false;
     this.currentQueryRequest = null;
+    // Only the latest request may update the box: an older answer arriving
+    // while the reader is still typing would stop the spinner (and restart
+    // it on the next key) and show results for an old query.
+    this._requestSeq = 0;
 
     this._iconSpinner = icon(faCircleNotch, {
       title: "Searching",
@@ -114,6 +118,17 @@ export class SearchPanelElement extends LitElement {
     }
   }
 
+  // Font Awesome's `node` builds a new element on every read, so rendering
+  // it directly re-inserts the icon on every update and restarts the
+  // spinner's animation. One element per icon, reused.
+  _iconNode(faIcon) {
+    this._iconNodes ??= new Map();
+    if (!this._iconNodes.has(faIcon)) {
+      this._iconNodes.set(faIcon, faIcon.node[0]);
+    }
+    return this._iconNodes.get(faIcon);
+  }
+
   render() {
     if (!this.config) {
       return nothing;
@@ -128,7 +143,7 @@ export class SearchPanelElement extends LitElement {
     return html`
       <div class="search-panel">
         <form @submit=${this._onSubmit}>
-          <label>${this.inputIcon.node[0]}</label>
+          <label>${this._iconNode(this.inputIcon)}</label>
           <input
             type="search"
             placeholder="Search docs"
@@ -308,6 +323,7 @@ export class SearchPanelElement extends LitElement {
       input.value = "";
     }
     this.currentQueryRequest?.cancel();
+    this._requestSeq++;
     this.query = "";
     this.results = null;
     this.inputIcon = this._iconMagnifier;
@@ -394,6 +410,7 @@ export class SearchPanelElement extends LitElement {
       this.currentQueryRequest.cancel();
       this.currentQueryRequest = null;
     }
+    this._requestSeq++;
     if (this.query.length < MIN_CHARACTERS_QUERY) {
       this.results = null;
       this.inputIcon = this._iconMagnifier;
@@ -407,7 +424,11 @@ export class SearchPanelElement extends LitElement {
   }
 
   _fetchResults(query) {
+    // The same node while it stays the icon, so the spin runs on from the
+    // first key until the latest request answers.
     this.inputIcon = this._iconSpinner;
+    const seq = this._requestSeq;
+    const isLatest = () => seq === this._requestSeq;
 
     const doFetch = () => {
       let url =
@@ -429,12 +450,18 @@ export class SearchPanelElement extends LitElement {
           return response.json();
         })
         .then((data) => {
+          if (!isLatest()) {
+            return;
+          }
           this.results = data.results.length
             ? this.renderResults(data)
             : this.renderNoResults();
           this.inputIcon = this._iconMagnifier;
         })
         .catch((error) => {
+          if (!isLatest()) {
+            return;
+          }
           console.error(error);
           this.results = null;
           this.inputIcon = this._iconMagnifier;

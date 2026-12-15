@@ -167,14 +167,35 @@
             expect(root.activeElement).to.equal(root.querySelector("input"));
           });
 
-          it("spins the loading icon", async () => {
+          it("spins the loading icon without restarting on every key", async () => {
             const element = await render();
-            const spinner = element._iconSpinner.node[0];
-            element.shadowRoot.appendChild(spinner);
+            const label = () => element.shadowRoot.querySelector("form label");
+            element.inputIcon = element._iconSpinner;
+            await elementUpdated(element);
+            const spinner = label().firstElementChild;
             expect(getComputedStyle(spinner).animationName).to.equal(
               "readthedocs-spin",
             );
-            spinner.remove();
+            // More keys re-render the box: the same element keeps spinning.
+            element.query = "pi";
+            await elementUpdated(element);
+            element.query = "pip";
+            await elementUpdated(element);
+            expect(label().firstElementChild).to.equal(spinner);
+            element.inputIcon = element._iconMagnifier;
+          });
+
+          it("ignores an answer to an older query", async () => {
+            const element = await render();
+            element._requestSeq = 5;
+            element.query = "pip";
+            const stale = element._fetchResults("pi");
+            element._requestSeq++;
+            stale();
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            await elementUpdated(element);
+            expect(element.results).to.be.null;
+            expect(element.inputIcon).to.equal(element._iconSpinner);
           });
 
           it("says how many pages matched", async () => {

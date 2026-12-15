@@ -215,6 +215,12 @@ waits for the person who made it.
   typed**, which empties it and keeps the focus there. It replaces the "/"
   hint while there is text and the browser's own clear button, which is
   white in Chrome and missing in Firefox.
+- **The loading icon starts once and spins until the latest request
+  answers**, not again on every key. Two things restarted it: answers to
+  older queries put the magnifier back (they are now ignored, which also
+  stops old results from replacing new ones), and Font Awesome's `node`
+  builds a new element on every read, so each render re-inserted the icon
+  (`_iconNode()` keeps one element per icon).
 - **The loading icon in the search box spins.** Font Awesome's CSS does not
   reach the shadow DOM, so its `fa-spin` was static (also in the classic
   search, which was left as it is on request); `search-panel.css` has the
