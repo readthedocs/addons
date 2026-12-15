@@ -68,7 +68,10 @@
 .bell,
 .bar-branding {
   box-sizing: border-box;
+  /* Buttons do not inherit the font size, which made the bell smaller. */
+  font-size: inherit;
   height: 2em;
+  min-width: 2em;
   margin-block: calc((var(--readthedocs-flyout-v2-row-height) - 2em) / 2);
   border-radius: 0.25em;
 }
@@ -392,8 +395,8 @@
 }
 
 .bell svg {
-  height: 1em;
-  width: 1em;
+  height: 0.9em;
+  width: 0.9em;
 }
 
 /* Unread dot while the dropdown is folded away. */
@@ -513,8 +516,8 @@
 }
 
 .bar-button svg {
-  height: 1em;
-  width: 1em;
+  height: 0.9em;
+  width: 0.9em;
 }
 
 /* ---- Hamburger ---- */
@@ -672,14 +675,19 @@
 .bar-links {
   display: flex;
   align-items: center;
-  gap: 0.1em;
+  /* The bar's own gap, so these and the icons after them are evenly spaced. */
+  gap: 0.25em;
   padding-left: 0.4em;
   border-left: 1px solid var(--readthedocs-flyout-v2-divider-color);
 }
 
 .bar-links a {
+  box-sizing: border-box;
   display: flex;
-  padding: 0.5em;
+  align-items: center;
+  justify-content: center;
+  width: 2em;
+  height: 2em;
   border-radius: 0.25em;
   color: var(--readthedocs-flyout-v2-muted-color);
 }
@@ -692,6 +700,14 @@
 .bar-links svg {
   height: 0.9em;
   width: 0.9em;
+}
+
+/* Square like the page links, whatever the glyph's width. */
+.bar-button,
+.bell,
+.bar-branding {
+  width: 2em;
+  padding: 0;
 }
 
 /* Icon link, e.g. the × that switches back to the classic flyout. */

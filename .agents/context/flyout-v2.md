@@ -151,8 +151,9 @@ replaced.
   page" if per-view links turn out to be a bad idea.
 
 - **Every icon in the bar has the same hover (review asked).** Hamburger,
-  search, help, bell and logo use the page links' target: a 2em box,
-  centred in the row, with the light hover background.
+  search, help, bell and logo use the page links' target: a 2em square,
+  centred in the row, with the light hover background. Icons are 0.9em and
+  every icon is 0.25em from the next, so the boxes line up evenly.
 
 ### Notifications
 
