@@ -178,13 +178,13 @@ waits for the person who made it.
   and logo use the page links' target: a 2em square, centred in the row, with
   the light hover background. Icons are 0.9em and every icon is 0.25em from
   the next, so the boxes line up evenly.
-
-#### Dropdowns and settings
-
 - **Every control has that hover, not only the icons.** The checkbox labels
   (Auto-hide, Show diff, Hide removals, the search filters) and the
   notification's X get the same padding, rounded corners and light hover
   background as the list buttons and links.
+
+#### Dropdowns and settings
+
 - **Pull request builds show "#<number>" instead of the version list** ("if it
   confuses, it has to be fixed"; also the #574 drawing: "PR build, no
   dropdown, just text"). The PR is not in `versions.active`, so the list
@@ -219,16 +219,16 @@ waits for the person who made it.
   typed**, which empties it and keeps the focus there. It replaces the "/"
   hint while there is text and the browser's own clear button, which is
   white in Chrome and missing in Firefox.
-- **The loading icon starts once and spins until the latest request
-  answers**, not again on every key. Two things restarted it: answers to
-  older queries put the magnifier back (they are now ignored, which also
-  stops old results from replacing new ones), and Font Awesome's `node`
-  builds a new element on every read, so each render re-inserted the icon
-  (`_iconNode()` keeps one element per icon).
-- **The loading icon in the search box spins.** Font Awesome's CSS does not
-  reach the shadow DOM, so its `fa-spin` was static (also in the classic
-  search, which was left as it is on request); `search-panel.css` has the
-  animation.
+- **The loading icon in the search box spins, once per search.** It starts
+  at the first key and runs until the latest request answers, not again on
+  every key; typing again after an answer starts it again. Fixed only in the
+  bar, not in the classic search (asked). Three things were wrong: Font
+  Awesome's CSS does not reach the shadow DOM, so `fa-spin` never animated
+  (`search-panel.css` has the animation); answers to older queries put the
+  magnifier back (they are now ignored, which also stops old results from
+  replacing new ones); and Font Awesome's `node` builds a new element on
+  every read, so each render re-inserted the icon (`_iconNode()` keeps one
+  element per icon).
 - **Checkboxes share one look**: the search filters use the same size, colour
   and spacing as the bar's Auto-hide (`.bar-field`). Ticked boxes use the
   bar's green (`accent-color` on `.container`).
