@@ -614,9 +614,20 @@
   row-gap: 0.15em;
 }
 
-/* While the width animates between two addons. */
+/* While the width animates between two addons. The content keeps its one
+ * row at full width and is uncovered as the bar grows; wrapping to fit the
+ * width of the moment would flash a second row. */
 .container.resizing {
   overflow: hidden;
+}
+
+.container.resizing .bar-content {
+  flex-wrap: nowrap;
+}
+
+.container.resizing .bar-content > * {
+  flex-shrink: 0;
+  width: max-content;
 }
 
 .bar-branding {

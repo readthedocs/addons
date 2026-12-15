@@ -1,7 +1,7 @@
 # Flyout v2: context for whoever works on this next
 
 This is the working context behind PR #688 (issue #574, "New addons UI").
-It records the decisions Eric made while steering the work, why the UI is the
+It records the decisions made while steering the work, why the UI is the
 way it is, how to run and check it, and what is still open. The PR
 description says what the bar does; this file says why, and what not to undo
 by accident.
@@ -22,8 +22,10 @@ file tree diff bar, whose UIs the bar hosts (`src/init-v2.js`).
 
 ## Decisions
 
-Each line is a call Eric made, with the reason he gave or the thing it
-replaced.
+Each line is a call made by Eric, who started the PR, or by humitos, who
+reviewed it and continued the work, with the reason given or the thing it
+replaced. Lines marked "(humitos)" are humitos's calls; the rest are Eric's
+unless they say otherwise. They were all deliberate.
 
 ### Scope and rollout
 
@@ -31,7 +33,7 @@ replaced.
   only extended the existing flyout and was sent back.
 - **Ship as "v2" next to v1 behind a GET parameter**, so it can be tested on
   real docs without a deploy switch.
-- **Production must not be affected by the preview** (review feedback). The
+- **Production must not be affected by the preview** (humitos). The
   v2 code lives in a separate file that only opted-in readers download; the
   production bundle only gained the opt-in check (`src/addons-v2-loader.js`,
   about 1.7 KB gzipped with the panels' small hooks in shared files). The
@@ -61,9 +63,11 @@ replaced.
 - **Hide the version selector when there is only one version.**
 - **The Read the Docs mark is not a button, toggle or big wordmark.** It is a
   small mark that links out, and it is the last thing in the bar. The
-  notification bell sits before it, never outside it. Review feedback found
-  it looked smudged: its detail does not survive below about 1.4em, so it
+  notification bell sits before it, never outside it. humitos found it
+  looked smudged: its detail does not survive below about 1.4em, so it
   is drawn at 1.4em and 85% opacity, a little larger than the 1em icons.
+- **The Read the Docs mark opens in a new tab** (humitos), like the other
+  links that leave the docs.
 - **No "Addons docs" link.** It was added for parity with the classic footer
   and removed as a hack.
 - **The documentation link in Changed files must not look dated.** The
@@ -73,7 +77,7 @@ replaced.
 - **No explicit fold/minimise button.** It was tried at two positions and
   removed as weird. The bar hides by itself (see below).
 - **Auto-hide slides the bar away, leaving a 3px line along the edge and a
-  pull tab in its middle** (review feedback). A folded tab showing the logo
+  pull tab in its middle** (humitos). A folded tab showing the logo
   and version was tried and removed: the version is not useful while the
   reader is not using the bar. Do not bring the version tab back. The first
   implementation left an 8px slice of the bar with a grip (`53062a0`);
@@ -101,17 +105,18 @@ replaced.
   as the filter's placeholder once it has more than ten options. No labels
   next to the buttons, no sidebar explaining settings.
 - **Pull request builds show "#<number>" instead of the version list**
-  (#574 drawing: "PR build, no dropdown, just text"). The PR is not in
+  (#574 drawing: "PR build, no dropdown, just text"; humitos: fix it if it
+  confuses). The PR is not in
   `versions.active`, so the list showed "Version" with nothing selected and
   invited switching away. The number links to the pull request. The local
   mock names its PR build "v1.0", which _is_ an active version, so it does
   not show the old problem; tests use a "777" build.
 - **The default version is marked with ★ in the version list** (e.g.
-  "stable ★"). #574 asks for a "branch + star" icon; review accepted the
+  "stable ★"). #574 asks for a "branch + star" icon; humitos accepted the
   plain star until there is a better icon. Pinned versions are tracked in
   #747 (they need an Addons API field first).
 - **Download is a download icon with a chevron**, in the same green as
-  Language and Version (review picked this over the word, and over a grey
+  Language and Version (humitos picked this over the word, and over a grey
   icon among the project links: those leave the page, this opens a list
   that belongs with version and language). The list's "Download" heading
   and the tooltip name it. `<readthedocs-listbox>` takes an `icon` for
@@ -122,16 +127,18 @@ replaced.
   × back to classic. Project links were moved out of it on request.
 - **Themes are required.** Dark is not always wanted, so there is a dark /
   light / system choice.
-- **Scrollbars follow the bar's theme** (review feedback: the search results
+- **Scrollbars follow the bar's theme** (humitos: the search results
   showed the page's light scrollbar on the dark card). `.container` sets
   `color-scheme` per theme, which every panel inherits, and the results
   card uses a thin muted `scrollbar-color` with no track.
 - **Options that change what a panel shows live in that panel; bar
-  preferences live in Settings** (review feedback). Search has "Fuzzy
+  preferences live in Settings** (humitos). Search has "Fuzzy
   search" in its filter row (always shown now, even without API filters):
   it rewrites plain words to `word~N` with Elasticsearch's AUTO distances
   and leaves quotes, prefix*, filters and tokens with digits or dots alone.
   Remembered in the search addon's localStorage.
+  Search results start with "N pages with results" (humitos), from the
+  API's `count`.
   Changed files has "Hide removals" next to "Show diff vs", shown only
   while the diff is on (it means nothing otherwise). It puts
   `readthedocs-diff-hide-removals` on `<html>` (rule in
@@ -140,17 +147,17 @@ replaced.
   applied when the bundle loads, so it holds in every view, not only while
   Changed files is open. If a panel ever needs several options, give each
   view a small gear that opens its own options card, as in the #574 video.
-- **Checkboxes share one look** (review feedback): the search filters use
+- **Checkboxes share one look** (humitos): the search filters use
   the same size, colour and spacing as the bar's Auto-hide (`.bar-field`).
   Ticked boxes use the bar's green (`accent-color` on `.container`).
 
-- **The help icon (?) is always in the bar, before the bell (review
-  asked).** It used to live only inside Changed files. It points at the
+- **The help icon (?) is always in the bar, before the bell
+  (humitos).** It used to live only inside Changed files. It points at the
   help for what the bar shows: the visual diff page in Changed files, the
-  Addons page everywhere else. The reviewer also accepted "always the Addons
+  Addons page everywhere else. humitos also accepted "always the Addons
   page" if per-view links turn out to be a bad idea.
 
-- **Every icon in the bar has the same hover (review asked).** Hamburger,
+- **Every icon in the bar has the same hover (humitos).** Hamburger,
   search, help, bell and logo use the page links' target: a 2em square,
   centred in the row, with the light hover background. Icons are 0.9em and
   every icon is 0.25em from the next, so the boxes line up evenly.
@@ -161,8 +168,8 @@ replaced.
   showed it permanently under the bar was rejected ("it's just always
   showing"), and a later version that looked like a second box stuck to the
   bar was called busted. It is now a card detached from the bar, exactly as
-  wide as the bar, with the notification filling it (review feedback).
-- **Only the X marks a notification seen (review asked).** Until then it
+  wide as the bar, with the notification filling it (humitos).
+- **Only the X marks a notification seen (humitos).** Until then it
   opens by itself on every page for 8 seconds and then folds away, and the
   bell keeps its green dot. The bell, a click outside or Escape only fold it
   away: they do not mark it seen (an earlier version did, and the dot
@@ -185,16 +192,22 @@ replaced.
 
 ### Motion and layout
 
-- **Content that does not fit wraps onto more rows (mobile check).** It
+- **Content that does not fit wraps onto more rows (humitos asked for a
+  phone check: rarely used on mobile, but it must work and not look
+  broken).** It
   used to scroll sideways with a hidden scrollbar, which hid the changed
   files list, the PR link and the help icon on phones. Below 900px the bar
   hugs the edge and may use the whole width (phones in landscape included).
   "vs" and the base version are one unit so they never split.
+- **Switching views animates the width on one row (humitos).** While the
+  width animates, `.container.resizing` keeps the content on a single row at
+  full width and uncovers it as the bar grows; letting it wrap to the
+  width of the moment flashed a second row.
 
 - **Nothing may jump.** A fixed/remembered bar width was rejected as busted.
   The agreed pattern: the bar is content-sized and **grows in one direction
   only**, so the hamburger never moves; width changes animate. One fixed
-  width for every view was tried again in review and reverted: narrow
+  width for every view was tried again by humitos and reverted: narrow
   views such as Settings were left with a lot of empty space.
 - **Janky transitions are not acceptable**, and they must be checked frame by
   frame, not from still screenshots. See "How to check your work".
@@ -209,7 +222,7 @@ replaced.
 - **The reader can change the version the visual diff compares against**, and
   the UI must make it obvious that it is a comparison. Hence the row reads
   "Show diff vs <version>".
-- **No placeholder words in this view (review asked).** The compare list
+- **No placeholder words in this view (humitos).** The compare list
   always names a version: the one picked, else the configured base page's
   version, else the project's default version. The version used when nothing
   was picked gets the same ★ as the default in the Version list ("stable ★"),
