@@ -18,7 +18,7 @@ import { html, nothing, LitElement } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { default as objectPath } from "object-path";
 
-import styleSheet from "./flyout-panel.css";
+import styleSheet from "./flyout-v2.css";
 import { collectDefaults } from "./defaults";
 import {
   AddonBase,
@@ -35,11 +35,11 @@ import {
   EVENT_READTHEDOCS_SEARCH_SHOW,
 } from "./events";
 
-import "./search-panel.js";
-import "./filetreediff-panel.js";
+import "./search-v2.js";
+import "./filetreediff-v2.js";
 import { VISUAL_DIFF_HELP_URL } from "./filetreediff.js";
 import "./listbox.js";
-import "./notification-panel.js";
+import "./notification-v2.js";
 
 // The bar's `:root` variables (sizes, offsets, colours), for the document to
 // adopt next to the classic addons' defaults.
@@ -69,7 +69,7 @@ const DEFAULT_THEME = "dark";
 const AUTO_HIDE_DELAY = 4000;
 // How long a mouse rests on the hidden bar's handle before it comes back, so
 // heading for the browser's tabs past the top edge does not pull it down.
-// Keep in step with the hover transition-delay in flyout-panel.css.
+// Keep in step with the hover transition-delay in flyout-v2.css.
 const REVEAL_DELAY = 150;
 // How long a notification stays open under the bell before folding away.
 const NOTIFICATION_SHOW_DELAY = 8000;
@@ -572,7 +572,7 @@ export class FlyoutV2Element extends LitElement {
   };
 
   _searchPanel() {
-    return this.renderRoot.querySelector("readthedocs-search-panel");
+    return this.renderRoot.querySelector("readthedocs-search-v2");
   }
 
   _container() {
@@ -671,9 +671,9 @@ export class FlyoutV2Element extends LitElement {
   renderBarContent() {
     switch (this.activePanel) {
       case PANEL_FILEDIFF:
-        return html`<readthedocs-filetreediff-panel
+        return html`<readthedocs-filetreediff-v2
           .config=${this.config}
-        ></readthedocs-filetreediff-panel>`;
+        ></readthedocs-filetreediff-v2>`;
       case PANEL_SETTINGS:
         return this.renderSettings();
       case PANEL_MENU:
@@ -689,11 +689,11 @@ export class FlyoutV2Element extends LitElement {
     return html`
       ${
         this._searchEnabled
-          ? html`<readthedocs-search-panel
+          ? html`<readthedocs-search-v2
               .config=${this.config}
               direction=${this._growDirection()}
               anchor=${this._growAnchor()}
-            ></readthedocs-search-panel>`
+            ></readthedocs-search-v2>`
           : nothing
       }
       ${
@@ -912,15 +912,15 @@ export class FlyoutV2Element extends LitElement {
           ${this.renderNewBuild()}
           ${
             this._notificationsEnabled
-              ? html`<readthedocs-notification-panel
+              ? html`<readthedocs-notification-v2
                   .config=${this.config}
-                  @readthedocs-notification-panel-change=${
+                  @readthedocs-notification-v2-change=${
                     this._onNotificationChange
                   }
-                  @readthedocs-notification-panel-close=${
+                  @readthedocs-notification-v2-close=${
                     this._onNotificationClose
                   }
-                ></readthedocs-notification-panel>`
+                ></readthedocs-notification-v2>`
               : nothing
           }
         </div>

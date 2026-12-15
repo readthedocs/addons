@@ -3,23 +3,23 @@
 /* Derived on the host so they follow the bar's theme. */
 :host {
   display: block;
-  --readthedocs-notification-panel-color: var(
+  --readthedocs-notification-v2-color: var(
     --readthedocs-flyout-v2-color,
     rgb(220, 220, 220)
   );
-  --readthedocs-notification-panel-title-color: var(
+  --readthedocs-notification-v2-title-color: var(
     --readthedocs-flyout-v2-item-link-color,
     rgb(252, 252, 252)
   );
-  --readthedocs-notification-panel-muted-color: var(
+  --readthedocs-notification-v2-muted-color: var(
     --readthedocs-flyout-v2-muted-color,
     rgb(150, 150, 150)
   );
-  --readthedocs-notification-panel-link-color: var(
+  --readthedocs-notification-v2-link-color: var(
     --readthedocs-flyout-v2-active-color,
     #27ae60
   );
-  --readthedocs-notification-panel-divider-color: var(
+  --readthedocs-notification-v2-divider-color: var(
     --readthedocs-flyout-v2-divider-color,
     #413d3d
   );
@@ -32,7 +32,7 @@
   padding: 0.5em 0.75em 0.6em 0.6em;
   font-size: 0.95em;
   line-height: 1.35em;
-  color: var(--readthedocs-notification-panel-color);
+  color: var(--readthedocs-notification-v2-color);
 }
 
 :host > div > svg.header.icon {
@@ -40,7 +40,7 @@
   align-self: start;
   height: 1.4em;
   margin-top: 0.15em;
-  color: var(--readthedocs-notification-panel-muted-color);
+  color: var(--readthedocs-notification-v2-muted-color);
 }
 
 :host > div > .title {
@@ -48,7 +48,7 @@
   align-items: baseline;
   gap: 0.5em;
   font-weight: 600;
-  color: var(--readthedocs-notification-panel-title-color);
+  color: var(--readthedocs-notification-v2-title-color);
 }
 
 :host > div > .title span,
@@ -65,7 +65,7 @@
   height: 1.6em;
   margin: -0.3em -0.3em -0.3em auto;
   border-radius: 0.25em;
-  color: var(--readthedocs-notification-panel-muted-color);
+  color: var(--readthedocs-notification-v2-muted-color);
 }
 
 :host > div > .title > .right:hover {
@@ -73,7 +73,7 @@
     --readthedocs-flyout-v2-hover-background-color,
     rgba(255, 255, 255, 0.08)
   );
-  color: var(--readthedocs-notification-panel-title-color);
+  color: var(--readthedocs-notification-v2-title-color);
 }
 
 :host > div > .title > .right > svg {
@@ -81,11 +81,11 @@
 }
 
 :host > div > div.content {
-  color: var(--readthedocs-notification-panel-muted-color);
+  color: var(--readthedocs-notification-v2-muted-color);
 }
 
 :host > div a {
-  color: var(--readthedocs-notification-panel-link-color);
+  color: var(--readthedocs-notification-v2-link-color);
   text-decoration: none;
 }
 

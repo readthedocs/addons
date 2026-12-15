@@ -8,13 +8,13 @@
       import { expect, elementUpdated } from "@open-wc/testing";
       import { runTests } from "@web/test-runner-mocha";
       import { defaultStyleSheet } from "../src/defaults.js";
-      import * as flyoutV2 from "../src/flyout-panel";
+      import * as flyoutV2 from "../src/flyout-v2";
       import { NotificationAddon } from "../src/notification";
 
       let config;
 
       // The bar's sizes and offsets are :root variables that the v2 bundle
-      // adopts at startup (`init-panel.js`); do the same so layout matches.
+      // adopts at startup (`init-v2.js`); do the same so layout matches.
       document.adoptedStyleSheets = [
         defaultStyleSheet,
         flyoutV2.flyoutV2DefaultStyleSheet,
@@ -165,16 +165,14 @@
             expect(trigger.querySelector("svg")).to.exist;
             expect(trigger.getAttribute("aria-label")).to.equal("Download");
             expect(
-              root(element).querySelector(
-                ".bar-content readthedocs-search-panel",
-              ),
+              root(element).querySelector(".bar-content readthedocs-search-v2"),
             ).to.exist;
           });
 
           it("does not grab focus for the search box on load", async () => {
             const element = await render(config);
             await elementUpdated(
-              root(element).querySelector("readthedocs-search-panel"),
+              root(element).querySelector("readthedocs-search-v2"),
             );
             expect(root(element).activeElement).to.equal(null);
           });
@@ -328,9 +326,8 @@
             const element = await render(config);
             expect(listLabels(element)).to.include("Changed files");
             // Nothing remembered yet: a pull request build starts there.
-            expect(
-              root(element).querySelector("readthedocs-filetreediff-panel"),
-            ).to.exist;
+            expect(root(element).querySelector("readthedocs-filetreediff-v2"))
+              .to.exist;
           });
 
           it("falls back to the main view when a remembered addon is unavailable", async () => {
@@ -400,7 +397,7 @@
           it("announces a notification under the bell until it is hidden by hand", async () => {
             let element = await render(withPullRequestNotification(config));
             const panel = root(element).querySelector(
-              "readthedocs-notification-panel",
+              "readthedocs-notification-v2",
             );
             await elementUpdated(panel);
             await elementUpdated(element);
@@ -537,9 +534,7 @@
             expect(root(element).querySelector(".bar-field")).to.exist;
 
             await pick(element, listLabels(element)[0]);
-            const search = root(element).querySelector(
-              "readthedocs-search-panel",
-            );
+            const search = root(element).querySelector("readthedocs-search-v2");
             await elementUpdated(search);
             const input = search.shadowRoot.querySelector("input");
             input.value = "ab";
@@ -561,9 +556,7 @@
               .querySelector('.bar-button[aria-label="Search"]')
               .click();
             await elementUpdated(element);
-            const search = root(element).querySelector(
-              "readthedocs-search-panel",
-            );
+            const search = root(element).querySelector("readthedocs-search-v2");
             await elementUpdated(search);
             await elementUpdated(element);
             expect(search).to.exist;
@@ -633,7 +626,7 @@
             await pick(element, listLabels(element)[0]);
             expect(
               root(element)
-                .querySelector("readthedocs-search-panel")
+                .querySelector("readthedocs-search-v2")
                 .getAttribute("direction"),
             ).to.equal("up");
           });

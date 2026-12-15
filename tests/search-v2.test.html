@@ -8,7 +8,7 @@
       import { runTests } from "@web/test-runner-mocha";
       import { default as nise } from "nise";
       import { SearchAddon } from "../src/search";
-      import { fuzzyQuery } from "../src/search-panel";
+      import { fuzzyQuery } from "../src/search-v2";
 
       const config = {
         addons: {
@@ -72,7 +72,7 @@
       let followed;
 
       const render = async () => {
-        const element = document.createElement("readthedocs-search-panel");
+        const element = document.createElement("readthedocs-search-v2");
         element.config = config;
         // Record followed hits instead of leaving the test page.
         element.addEventListener("click", (e) => {
@@ -125,7 +125,7 @@
           followed = [];
           window.localStorage.removeItem(SearchAddon.getAddonLocalStorageKey());
           document
-            .querySelectorAll("readthedocs-search-panel")
+            .querySelectorAll("readthedocs-search-v2")
             .forEach((el) => el.remove());
         });
 

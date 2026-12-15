@@ -6,7 +6,7 @@
 // left out and the bar takes their place.
 import { startAddonsApplication, DEFAULT_ADDONS } from "./application";
 import { defaultStyleSheet } from "./defaults";
-import { FlyoutV2Addon, flyoutV2DefaultStyleSheet } from "./flyout-panel";
+import { FlyoutV2Addon, flyoutV2DefaultStyleSheet } from "./flyout-v2";
 import { FlyoutAddon } from "./flyout";
 import { NotificationAddon } from "./notification";
 import { SearchAddon } from "./search";

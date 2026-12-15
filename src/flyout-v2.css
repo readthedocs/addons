@@ -437,7 +437,7 @@
   line-height: 1.35em;
 }
 
-.build-notice + readthedocs-notification-panel {
+.build-notice + readthedocs-notification-v2 {
   display: block;
   border-top: 1px solid var(--readthedocs-flyout-v2-divider-color);
 }

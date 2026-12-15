@@ -1,7 +1,7 @@
 import { html, nothing } from "lit";
 import { default as objectPath } from "object-path";
 
-import styleSheet from "./filetreediff-panel.css";
+import styleSheet from "./filetreediff-v2.css";
 import { FileTreeDiffAddon, FileTreeDiffElement } from "./filetreediff.js";
 import {
   DOCDIFF_URL_PARAM,
@@ -44,8 +44,8 @@ export function applyHideRemovals() {
  * selector for the version to diff against, and lists the files in the bar's
  * own dropdown, which can be filtered once the list is long.
  */
-export class FileTreeDiffPanelElement extends FileTreeDiffElement {
-  static elementName = "readthedocs-filetreediff-panel";
+export class FileTreeDiffV2Element extends FileTreeDiffElement {
+  static elementName = "readthedocs-filetreediff-v2";
 
   static properties = {
     baseVersion: { state: true },
@@ -261,7 +261,4 @@ export class FileTreeDiffPanelElement extends FileTreeDiffElement {
 
 applyHideRemovals();
 
-customElements.define(
-  FileTreeDiffPanelElement.elementName,
-  FileTreeDiffPanelElement,
-);
+customElements.define(FileTreeDiffV2Element.elementName, FileTreeDiffV2Element);

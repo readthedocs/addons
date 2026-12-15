@@ -1,6 +1,6 @@
 import { nothing } from "lit";
 
-import styleSheet from "./notification-panel.css";
+import styleSheet from "./notification-v2.css";
 import { NotificationAddon, NotificationElement } from "./notification";
 
 /**
@@ -12,8 +12,8 @@ import { NotificationAddon, NotificationElement } from "./notification";
  * means "read" here: its X folds the notification back under the bell, and
  * only the bell's unread dot goes away.
  */
-export class NotificationPanelElement extends NotificationElement {
-  static elementName = "readthedocs-notification-panel";
+export class NotificationV2Element extends NotificationElement {
+  static elementName = "readthedocs-notification-v2";
 
   static styles = styleSheet;
 
@@ -42,7 +42,7 @@ export class NotificationPanelElement extends NotificationElement {
     e.stopPropagation();
     this.markRead();
     this.dispatchEvent(
-      new CustomEvent("readthedocs-notification-panel-close", {
+      new CustomEvent("readthedocs-notification-v2-close", {
         bubbles: true,
         composed: true,
       }),
@@ -83,7 +83,7 @@ export class NotificationPanelElement extends NotificationElement {
     if (state !== this._lastHasNotification) {
       this._lastHasNotification = state;
       this.dispatchEvent(
-        new CustomEvent("readthedocs-notification-panel-change", {
+        new CustomEvent("readthedocs-notification-v2-change", {
           detail: {
             hasNotification: this.hasNotification(),
             unread: this.isUnread(),
@@ -95,7 +95,4 @@ export class NotificationPanelElement extends NotificationElement {
   }
 }
 
-customElements.define(
-  NotificationPanelElement.elementName,
-  NotificationPanelElement,
-);
+customElements.define(NotificationV2Element.elementName, NotificationV2Element);

@@ -3,20 +3,20 @@
 /* Derived on the host so they follow the bar's theme. */
 :host {
   display: block;
-  --readthedocs-filetreediff-panel-color: var(
+  --readthedocs-filetreediff-v2-color: var(
     --readthedocs-flyout-v2-item-link-color,
     rgb(252, 252, 252)
   );
-  --readthedocs-filetreediff-panel-background-color: var(
+  --readthedocs-filetreediff-v2-background-color: var(
     --readthedocs-flyout-v2-background-color,
     rgb(39, 39, 37)
   );
-  --readthedocs-filetreediff-panel-chunks-color: var(
+  --readthedocs-filetreediff-v2-chunks-color: var(
     --readthedocs-flyout-v2-active-color,
     #27ae60
   );
-  --readthedocs-filetreediff-panel-icon-width: 0.8rem;
-  color: var(--readthedocs-filetreediff-panel-color);
+  --readthedocs-filetreediff-v2-icon-width: 0.8rem;
+  color: var(--readthedocs-filetreediff-v2-color);
 }
 
 :host > div > div {
@@ -103,7 +103,7 @@
   display: flex;
   min-width: 2.5em;
   font-weight: bold;
-  color: var(--readthedocs-filetreediff-panel-chunks-color);
+  color: var(--readthedocs-filetreediff-v2-chunks-color);
 }
 
 /* The documentation link: a quiet icon button like the bar's others. */
@@ -123,7 +123,7 @@
     --readthedocs-flyout-v2-hover-background-color,
     rgba(255, 255, 255, 0.08)
   );
-  color: var(--readthedocs-filetreediff-panel-color);
+  color: var(--readthedocs-filetreediff-v2-color);
 }
 
 :host > div > div > a svg {
@@ -135,5 +135,5 @@
   height: auto;
   margin-left: 0;
   text-decoration: none;
-  color: var(--readthedocs-filetreediff-panel-chunks-color);
+  color: var(--readthedocs-filetreediff-v2-chunks-color);
 }

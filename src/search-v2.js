@@ -10,7 +10,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { html, nothing, LitElement } from "lit";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
-import styleSheet from "./search-panel.css";
+import styleSheet from "./search-v2.css";
 import { SearchAddon } from "./search";
 import { debounce, CLIENT_VERSION, IS_TESTING } from "./utils";
 
@@ -58,8 +58,8 @@ const SYNTAX_DOCS_URL =
  * Recent searches share the modal's localStorage entry, so switching between
  * the two UIs keeps the history.
  */
-export class SearchPanelElement extends LitElement {
-  static elementName = "readthedocs-search-panel";
+export class SearchV2Element extends LitElement {
+  static elementName = "readthedocs-search-v2";
 
   static properties = {
     config: { state: true },
@@ -141,7 +141,7 @@ export class SearchPanelElement extends LitElement {
         : nothing);
 
     return html`
-      <div class="search-panel">
+      <div class="search-v2">
         <form @submit=${this._onSubmit}>
           <label>${this._iconNode(this.inputIcon)}</label>
           <input
@@ -520,4 +520,4 @@ export class SearchPanelElement extends LitElement {
   }
 }
 
-customElements.define(SearchPanelElement.elementName, SearchPanelElement);
+customElements.define(SearchV2Element.elementName, SearchV2Element);

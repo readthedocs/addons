@@ -6,7 +6,7 @@
     <script type="module">
       import { expect, elementUpdated } from "@open-wc/testing";
       import { runTests } from "@web/test-runner-mocha";
-      import "../src/filetreediff-panel";
+      import "../src/filetreediff-v2";
       import { FileTreeDiffAddon } from "../src/filetreediff";
 
       const file = (name) => ({
@@ -31,9 +31,7 @@
       });
 
       const render = async (config) => {
-        const element = document.createElement(
-          "readthedocs-filetreediff-panel",
-        );
+        const element = document.createElement("readthedocs-filetreediff-v2");
         element.config = config;
         document.body.appendChild(element);
         await elementUpdated(element);
@@ -46,7 +44,7 @@
       runTests(() => {
         beforeEach(() => {
           document
-            .querySelectorAll("readthedocs-filetreediff-panel")
+            .querySelectorAll("readthedocs-filetreediff-v2")
             .forEach((el) => el.remove());
         });
 
@@ -224,7 +222,7 @@
               expect(option(await render(diffConfig()))).to.not.exist;
 
               document
-                .querySelectorAll("readthedocs-filetreediff-panel")
+                .querySelectorAll("readthedocs-filetreediff-v2")
                 .forEach((el) => el.remove());
               setDiffParam(true);
               expect(option(await render(diffConfig()))).to.exist;
@@ -253,7 +251,7 @@
               option(await render(diffConfig())).click();
 
               document
-                .querySelectorAll("readthedocs-filetreediff-panel")
+                .querySelectorAll("readthedocs-filetreediff-v2")
                 .forEach((el) => el.remove());
               const again = await render(diffConfig());
               expect(option(again).checked).to.be.true;

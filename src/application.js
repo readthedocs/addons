@@ -159,7 +159,7 @@ export class AddonsApplication {
  * Start the addons and keep them fed with Addons API data.
  *
  * Each bundle calls this once from its entry point (`init.js`,
- * `init-panel.js`) with the addons it ships.
+ * `init-v2.js`) with the addons it ships.
  */
 export function startAddonsApplication(addons, styleSheets) {
   const addonsApplication = new AddonsApplication(addons, styleSheets);

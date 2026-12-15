@@ -4,27 +4,27 @@
 :host {
   display: block;
   min-width: min(17em, calc(100vw - 16em));
-  --readthedocs-search-panel-color: var(
+  --readthedocs-search-v2-color: var(
     --readthedocs-flyout-v2-item-link-color,
     rgb(252, 252, 252)
   );
-  --readthedocs-search-panel-muted-color: var(
+  --readthedocs-search-v2-muted-color: var(
     --readthedocs-flyout-v2-muted-color,
     rgb(150, 150, 150)
   );
-  --readthedocs-search-panel-input-background-color: var(
+  --readthedocs-search-v2-input-background-color: var(
     --readthedocs-flyout-v2-field-background-color,
     rgba(255, 255, 255, 0.1)
   );
-  --readthedocs-search-panel-divider-color: var(
+  --readthedocs-search-v2-divider-color: var(
     --readthedocs-flyout-v2-divider-color,
     #413d3d
   );
-  --readthedocs-search-panel-highlight-color: var(
+  --readthedocs-search-v2-highlight-color: var(
     --readthedocs-search-result-highlight-color,
     #6ea0ec
   );
-  --readthedocs-search-panel-hover-background-color: var(
+  --readthedocs-search-v2-hover-background-color: var(
     --readthedocs-flyout-v2-hover-background-color,
     rgba(255, 255, 255, 0.08)
   );
@@ -43,7 +43,7 @@
   bottom: 0;
   padding: 0.4em 0.25em 0.5em;
   border-bottom: none;
-  border-top: 1px solid var(--readthedocs-search-panel-divider-color);
+  border-top: 1px solid var(--readthedocs-search-v2-divider-color);
 }
 
 :host([direction="up"]) .hits {
@@ -62,16 +62,16 @@ form {
   align-items: center;
   margin: 0;
   padding: 0.3em 0.5em;
-  border: 1px solid var(--readthedocs-search-panel-divider-color);
+  border: 1px solid var(--readthedocs-search-v2-divider-color);
   border-radius: 0.4em;
-  background-color: var(--readthedocs-search-panel-input-background-color);
+  background-color: var(--readthedocs-search-v2-input-background-color);
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 }
 
 form:hover {
-  border-color: var(--readthedocs-search-panel-muted-color);
+  border-color: var(--readthedocs-search-v2-muted-color);
 }
 
 form:focus-within {
@@ -88,12 +88,12 @@ form:focus-within {
 form kbd {
   flex-shrink: 0;
   padding: 0 0.45em;
-  border: 1px solid var(--readthedocs-search-panel-divider-color);
+  border: 1px solid var(--readthedocs-search-v2-divider-color);
   border-radius: 0.3em;
   font-family: inherit;
   font-size: 0.8em;
   line-height: 1.5em;
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 /* Hidden, not removed: the bar must not change width on focus. */
@@ -126,7 +126,7 @@ form button.clear {
 }
 
 form button.clear:hover {
-  background-color: var(--readthedocs-search-panel-hover-background-color);
+  background-color: var(--readthedocs-search-v2-hover-background-color);
 }
 
 form button.clear svg {
@@ -142,7 +142,7 @@ form label {
 
 form label svg {
   height: 1em;
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 form input {
@@ -154,11 +154,11 @@ form input {
   box-shadow: none;
   font-size: 1em;
   font-family: inherit;
-  color: var(--readthedocs-search-panel-color);
+  color: var(--readthedocs-search-v2-color);
 }
 
 form input::placeholder {
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 /* Pinned to the edge nearest the input while the hits scroll. */
@@ -170,12 +170,12 @@ form input::placeholder {
   flex-wrap: wrap;
   gap: 0.25em 1em;
   padding: 0.5em 0.25em 0.4em;
-  border-bottom: 1px solid var(--readthedocs-search-panel-divider-color);
+  border-bottom: 1px solid var(--readthedocs-search-v2-divider-color);
   background-color: var(
     --readthedocs-flyout-v2-background-color,
     rgb(39, 39, 37)
   );
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 /* Same as the bar's own checkboxes (.bar-field, e.g. Auto-hide). */
@@ -192,7 +192,7 @@ form input::placeholder {
 }
 
 .filters label:hover {
-  background-color: var(--readthedocs-search-panel-hover-background-color);
+  background-color: var(--readthedocs-search-v2-hover-background-color);
 }
 
 .filters input {
@@ -226,19 +226,19 @@ form input::placeholder {
   max-height: 20em;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--readthedocs-search-panel-muted-color) transparent;
+  scrollbar-color: var(--readthedocs-search-v2-muted-color) transparent;
   padding: 0 0.5em;
-  border: 1px solid var(--readthedocs-search-panel-divider-color);
+  border: 1px solid var(--readthedocs-search-v2-divider-color);
   border-radius: 0.5em;
   background-color: var(
     --readthedocs-flyout-v2-background-color,
     rgb(39, 39, 37)
   );
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-  animation: readthedocs-search-panel-in 0.15s ease-out;
+  animation: readthedocs-search-v2-in 0.15s ease-out;
 }
 
-@keyframes readthedocs-search-panel-in {
+@keyframes readthedocs-search-v2-in {
   from {
     opacity: 0;
   }
@@ -260,14 +260,14 @@ form input::placeholder {
   font-size: 0.8em;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 .no-results {
   margin: 0;
   padding: 0.25em 0.5em;
   font-size: 0.9em;
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 .no-results p {
@@ -283,12 +283,12 @@ form input::placeholder {
 }
 
 .no-results a {
-  color: var(--readthedocs-search-panel-color);
+  color: var(--readthedocs-search-v2-color);
 }
 
 .hit-block {
   padding: 0.35em 0;
-  border-bottom: 1px solid var(--readthedocs-search-panel-divider-color);
+  border-bottom: 1px solid var(--readthedocs-search-v2-divider-color);
 }
 
 .hit-block:last-child {
@@ -310,12 +310,12 @@ form input::placeholder {
   border-radius: 0.25em;
   background: none;
   cursor: pointer;
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 .hit-block-row button.remove:hover {
-  background-color: var(--readthedocs-search-panel-hover-background-color);
-  color: var(--readthedocs-search-panel-color);
+  background-color: var(--readthedocs-search-v2-hover-background-color);
+  color: var(--readthedocs-search-v2-color);
 }
 
 .hit-block-row button.remove svg {
@@ -328,17 +328,17 @@ form input::placeholder {
   gap: 0.5em;
   min-width: 0;
   text-decoration: none;
-  color: var(--readthedocs-search-panel-color);
+  color: var(--readthedocs-search-v2-color);
 }
 
 .project-badge {
   flex-shrink: 0;
   padding: 0 0.5em;
   border-radius: 999px;
-  background-color: var(--readthedocs-search-panel-hover-background-color);
+  background-color: var(--readthedocs-search-v2-hover-background-color);
   font-size: 0.75em;
   line-height: 1.6em;
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 .hit-block-heading i {
@@ -348,7 +348,7 @@ form input::placeholder {
 
 .hit-block-heading i svg {
   height: 0.85em;
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 .hit-block-heading h2 {
@@ -362,19 +362,19 @@ a.hit-detail {
   display: block;
   padding: 0.2em 0 0.2em 1.5em;
   text-decoration: none;
-  color: var(--readthedocs-search-panel-color);
+  color: var(--readthedocs-search-v2-color);
 }
 
 a.hit-detail:hover,
 a.hit-detail.active {
-  background-color: var(--readthedocs-search-panel-hover-background-color);
+  background-color: var(--readthedocs-search-v2-hover-background-color);
 }
 
 .hit-title,
 .hit-content {
   margin: 0;
   line-height: 1.25em;
-  color: var(--readthedocs-search-panel-muted-color);
+  color: var(--readthedocs-search-v2-muted-color);
 }
 
 .hit-title {
@@ -387,7 +387,7 @@ a.hit-detail.active {
 }
 
 .hit-detail span {
-  color: var(--readthedocs-search-panel-highlight-color);
+  color: var(--readthedocs-search-v2-highlight-color);
   font-style: italic;
   font-weight: bold;
 }
