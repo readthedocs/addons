@@ -6,6 +6,7 @@ import {
   faCircleXmark,
   faClockRotateLeft,
   faMagnifyingGlass,
+  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { html, nothing, LitElement } from "lit";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
@@ -95,6 +96,8 @@ export class SearchPanelElement extends LitElement {
     this._iconResult = icon(faBarsStaggered, { title: "Result" });
     this._iconRecent = icon(faClockRotateLeft, { title: "Recent search" });
     this._iconRemove = icon(faCircleXmark, { title: "Remove" });
+    library.add(faXmark);
+    this._iconClear = icon(faXmark, { classes: ["icon"] });
     this.inputIcon = this._iconMagnifier;
   }
 
@@ -133,7 +136,19 @@ export class SearchPanelElement extends LitElement {
             @input=${this._onInput}
             @keydown=${this._onKeydown}
           />
-          <kbd title="Press / to search" aria-hidden="true">/</kbd>
+          ${
+            this.query
+              ? html`<button
+                  type="button"
+                  class="clear"
+                  title="Clear search"
+                  aria-label="Clear search"
+                  @click=${this._onClearClick}
+                >
+                  ${this._iconClear.node[0]}
+                </button>`
+              : html`<kbd title="Press / to search" aria-hidden="true">/</kbd>`
+          }
         </form>
         ${
           content === nothing
@@ -342,6 +357,12 @@ export class SearchPanelElement extends LitElement {
   };
 
   // ---- Querying ----
+
+  // The X inside the box: empty it and stay in it, ready for a new search.
+  _onClearClick = () => {
+    this.clear();
+    this.focusInput();
+  };
 
   _onInput = () => {
     this.query = this.renderRoot.querySelector("input[type=search]").value;

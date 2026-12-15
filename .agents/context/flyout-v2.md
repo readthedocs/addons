@@ -211,6 +211,14 @@ waits for the person who made it.
   bundle loads, so it holds in every view, not only while Changed files is
   open. If a panel ever needs several options, give each view a small gear
   that opens its own options card, as in the #574 video.
+- **The search box has a small green X on the right once something is
+  typed**, which empties it and keeps the focus there. It replaces the "/"
+  hint while there is text and the browser's own clear button, which is
+  white in Chrome and missing in Firefox.
+- **The loading icon in the search box spins.** Font Awesome's CSS does not
+  reach the shadow DOM, so its `fa-spin` was static (also in the classic
+  search, which was left as it is on request); `search-panel.css` has the
+  animation.
 - **Checkboxes share one look**: the search filters use the same size, colour
   and spacing as the bar's Auto-hide (`.bar-field`). Ticked boxes use the
   bar's green (`accent-color` on `.container`).

@@ -148,6 +148,35 @@
             ]);
           });
 
+          it("offers a green X to clear the box once something is typed", async () => {
+            const element = await render();
+            const root = element.shadowRoot;
+            expect(root.querySelector("button.clear")).to.be.null;
+            expect(root.querySelector("kbd")).to.exist;
+
+            await type(element, "pip");
+            const clear = root.querySelector("button.clear");
+            expect(clear.getAttribute("aria-label")).to.equal("Clear search");
+            expect(getComputedStyle(clear).color).to.equal("rgb(39, 174, 96)");
+            expect(root.querySelector("kbd")).to.be.null;
+
+            clear.click();
+            await elementUpdated(element);
+            expect(root.querySelector("input").value).to.equal("");
+            expect(root.querySelector("button.clear")).to.be.null;
+            expect(root.activeElement).to.equal(root.querySelector("input"));
+          });
+
+          it("spins the loading icon", async () => {
+            const element = await render();
+            const spinner = element._iconSpinner.node[0];
+            element.shadowRoot.appendChild(spinner);
+            expect(getComputedStyle(spinner).animationName).to.equal(
+              "readthedocs-spin",
+            );
+            spinner.remove();
+          });
+
           it("says how many pages matched", async () => {
             payload = { ...hits, count: 12 };
             const element = await render();
