@@ -8,6 +8,7 @@ import {
   faCircleNotch,
   faBinoculars,
   faBarsStaggered,
+  faCircleInfo,
 } from "@fortawesome/free-solid-svg-icons";
 import READTHEDOCS_LOGO from "./images/logo-wordmark-dark.svg";
 
@@ -218,6 +219,76 @@ export class SearchElement extends LitElement {
             >.
           </p>
         </div>
+      </div>
+    `;
+  }
+
+  getProjectSettingsUrl(projectSlug) {
+    const dashboard = this.config.domains?.dashboard;
+    if (!dashboard) {
+      return null;
+    }
+    return `${window.location.protocol}//${dashboard}/dashboard/${projectSlug}/edit/`;
+  }
+
+  renderProjectSettingsLink(projectSlug, text) {
+    const url = this.getProjectSettingsUrl(projectSlug);
+    return url ? html`<a target="_blank" href="${url}">${text}</a>` : text;
+  }
+
+  renderSearchIndexingDisabled(projects) {
+    const infoIcon = icon(faCircleInfo, {
+      title: "Search disabled",
+    });
+    const disabled = projects
+      .filter((p) => p.search_indexing_enabled === false)
+      .map((p) => p.slug);
+    const onlyCurrent =
+      disabled.length === 1 &&
+      disabled[0] === this.config.projects.current.slug;
+
+    this.results = html`
+      <div class="no-results search-disabled">
+        ${infoIcon.node[0]}
+        ${
+          onlyCurrent
+            ? html`
+                <h2>Search is disabled for this project</h2>
+                <p>
+                  Search indexing is turned off, so there are no results to
+                  show.
+                </p>
+                <div class="footer">
+                  <p>
+                    If you maintain this project, turn it back on with the
+                    "Enable search indexing" option in
+                    ${this.renderProjectSettingsLink(
+                      disabled[0],
+                      "the project settings",
+                    )}.
+                  </p>
+                </div>
+              `
+            : html`
+                <h2>Search is disabled for some projects</h2>
+                <p>
+                  Search indexing is turned off for
+                  ${disabled.map(
+                    (slug, index) =>
+                      html`${index > 0 ? ", " : ""}<strong
+                          >${this.renderProjectSettingsLink(slug, slug)}</strong
+                        >`,
+                  )},
+                  so there are no results to show.
+                </p>
+                <div class="footer">
+                  <p>
+                    If you maintain these projects, turn it back on with the
+                    "Enable search indexing" option in each project's settings.
+                  </p>
+                </div>
+              `
+        }
       </div>
     `;
   }
@@ -611,6 +682,12 @@ export class SearchElement extends LitElement {
         .then((data) => {
           if (data.results.length > 0) {
             this.renderResults(data);
+          } else if (
+            (data.projects || []).some(
+              (p) => p.search_indexing_enabled === false,
+            )
+          ) {
+            this.renderSearchIndexingDisabled(data.projects);
           } else {
             this.renderNoResultsFound();
           }
