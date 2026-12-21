@@ -139,6 +139,28 @@
             expect(fakeFunction.calledOnce).to.be.false;
           });
 
+          it("does not trigger URL_CHANGED when only `?readthedocs-diff-base` changes", async () => {
+            utils.setupHistoryEvents();
+
+            const listener = sinon.fake();
+            window.addEventListener(
+              events.EVENT_READTHEDOCS_URL_CHANGED,
+              listener,
+            );
+
+            const original = window.location.href;
+            const url = new URL(original);
+            url.searchParams.set(docdiff.DOCDIFF_BASE_URL_PARAM, "stable");
+            history.replaceState({}, "", url);
+            window.removeEventListener(
+              events.EVENT_READTHEDOCS_URL_CHANGED,
+              listener,
+            );
+            history.replaceState({}, "", original);
+
+            expect(listener.notCalled).to.be.true;
+          });
+
           it("Sphinx Alabaster", async () => {
             element = document.createElement("link");
             element.href = "_static/alabaster.css";

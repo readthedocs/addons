@@ -1,0 +1,326 @@
+<html>
+  <head>
+    <meta name="readthedocs-project-slug" content="project" />
+  </head>
+  <body>
+    <script type="module">
+      import { expect, elementUpdated } from "@open-wc/testing";
+      import { runTests } from "@web/test-runner-mocha";
+      import { default as nise } from "nise";
+      import { SearchAddon } from "../src/search";
+      import { fuzzyQuery } from "../src/search-v2";
+
+      const config = {
+        addons: {
+          search: {
+            enabled: true,
+            default_filter: "project:project/latest",
+            filters: [
+              ["Search subprojects", "subprojects:project/latest"],
+              ["Only this project", "project:project/latest", true],
+            ],
+          },
+        },
+        projects: { current: { slug: "project", language: { code: "en" } } },
+        versions: { current: { slug: "latest" } },
+      };
+
+      const hits = {
+        results: [
+          {
+            title: "Installation",
+            path: "/en/latest/install.html",
+            domain: "",
+            project: { slug: "project" },
+            blocks: [
+              {
+                id: "pip",
+                title: "Install with pip",
+                content: "Run pip install project.",
+                highlights: {
+                  title: [],
+                  content: ["Run <span>pip</span> install project."],
+                },
+              },
+              {
+                id: "conda",
+                title: "Install with conda",
+                content: "Run conda install project.",
+                highlights: { title: [], content: [] },
+              },
+            ],
+          },
+          {
+            title: "Theme guide",
+            path: "/en/latest/theme.html",
+            domain: "https://theme.readthedocs.io",
+            project: { slug: "theme", alias: "theme" },
+            blocks: [
+              {
+                id: "setup",
+                title: "Setup",
+                content: "Set up the theme.",
+                highlights: { title: [], content: [] },
+              },
+            ],
+          },
+        ],
+      };
+
+      let server;
+      let payload;
+      let followed;
+
+      const render = async () => {
+        const element = document.createElement("readthedocs-search-v2");
+        element.config = config;
+        // Record followed hits instead of leaving the test page.
+        element.addEventListener("click", (e) => {
+          const link = e.composedPath().find((n) => n.tagName === "A");
+          if (link) {
+            e.preventDefault();
+            followed.push(link.getAttribute("href"));
+          }
+        });
+        document.body.appendChild(element);
+        await elementUpdated(element);
+        return element;
+      };
+
+      const type = async (element, text) => {
+        const input = element.shadowRoot.querySelector("input");
+        input.value = text;
+        input.dispatchEvent(new Event("input"));
+        // The request is debounced and answered asynchronously.
+        for (let i = 0; i < 20; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          await elementUpdated(element);
+          if (element.shadowRoot.querySelector(".results")) {
+            break;
+          }
+        }
+      };
+
+      const key = (element, name) =>
+        element.shadowRoot
+          .querySelector("input")
+          .dispatchEvent(new KeyboardEvent("keydown", { key: name }));
+
+      runTests(async () => {
+        before(() => {
+          server = nise.fakeServer.create({ respondImmediately: true });
+          server.respondWith((xhr) =>
+            xhr.respond(
+              200,
+              { "Content-Type": "application/json" },
+              JSON.stringify(payload),
+            ),
+          );
+        });
+
+        after(() => server.restore());
+
+        beforeEach(() => {
+          payload = hits;
+          followed = [];
+          window.localStorage.removeItem(SearchAddon.getAddonLocalStorageKey());
+          document
+            .querySelectorAll("readthedocs-search-v2")
+            .forEach((el) => el.remove());
+        });
+
+        describe("Search panel", () => {
+          it("sends the checked filters with the query and lists them with the hits", async () => {
+            const element = await render();
+            await type(element, "pip");
+            const query = decodeURIComponent(
+              server.requests[0].url.replace(/\+/g, " "),
+            );
+            expect(query).to.contain("q=project:project/latest pip");
+
+            const labels = [
+              ...element.shadowRoot.querySelectorAll(".results .filters label"),
+            ].map((l) => l.textContent.trim());
+            expect(labels).to.deep.equal([
+              "Search subprojects",
+              "Only this project",
+              "Fuzzy search",
+            ]);
+          });
+
+          it("offers a green X to clear the box once something is typed", async () => {
+            const element = await render();
+            const root = element.shadowRoot;
+            expect(root.querySelector("button.clear")).to.be.null;
+            expect(root.querySelector("kbd")).to.exist;
+
+            await type(element, "pip");
+            const clear = root.querySelector("button.clear");
+            expect(clear.getAttribute("aria-label")).to.equal("Clear search");
+            expect(getComputedStyle(clear).color).to.equal("rgb(39, 174, 96)");
+            expect(root.querySelector("kbd")).to.be.null;
+
+            clear.click();
+            await elementUpdated(element);
+            expect(root.querySelector("input").value).to.equal("");
+            expect(root.querySelector("button.clear")).to.be.null;
+            expect(root.activeElement).to.equal(root.querySelector("input"));
+          });
+
+          it("spins the loading icon without restarting on every key", async () => {
+            const element = await render();
+            const label = () => element.shadowRoot.querySelector("form label");
+            element.inputIcon = element._iconSpinner;
+            await elementUpdated(element);
+            const spinner = label().firstElementChild;
+            expect(getComputedStyle(spinner).animationName).to.equal(
+              "readthedocs-spin",
+            );
+            // More keys re-render the box: the same element keeps spinning.
+            element.query = "pi";
+            await elementUpdated(element);
+            element.query = "pip";
+            await elementUpdated(element);
+            expect(label().firstElementChild).to.equal(spinner);
+            element.inputIcon = element._iconMagnifier;
+          });
+
+          it("ignores an answer to an older query", async () => {
+            const element = await render();
+            element._requestSeq = 5;
+            element.query = "pip";
+            const stale = element._fetchResults("pi");
+            element._requestSeq++;
+            stale();
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            await elementUpdated(element);
+            expect(element.results).to.be.null;
+            expect(element.inputIcon).to.equal(element._iconSpinner);
+          });
+
+          it("says how many pages matched", async () => {
+            payload = { ...hits, count: 12 };
+            const element = await render();
+            await type(element, "pip");
+            expect(
+              element.shadowRoot.querySelector(".results-count").textContent,
+            ).to.match(/^\s*12 pages with results\s*$/);
+
+            payload = { ...hits, count: 1, results: hits.results.slice(0, 1) };
+            await type(element, "pip install");
+            expect(
+              element.shadowRoot.querySelector(".results-count").textContent,
+            ).to.match(/^\s*1 page with results\s*$/);
+          });
+
+          it("shows hits with a badge for results from other projects", async () => {
+            const element = await render();
+            await type(element, "pip");
+            expect(
+              element.shadowRoot.querySelectorAll("a.hit-detail").length,
+            ).to.equal(3);
+            const badges = [
+              ...element.shadowRoot.querySelectorAll(".project-badge"),
+            ].map((b) => b.textContent.trim());
+            expect(badges).to.deep.equal(["theme"]);
+          });
+
+          it("moves through hits with the arrow keys and follows the active one", async () => {
+            const element = await render();
+            await type(element, "pip");
+            key(element, "ArrowDown");
+            key(element, "ArrowDown");
+            const active = () =>
+              element.shadowRoot.querySelector("a.hit-detail.active");
+            expect(active().getAttribute("href")).to.equal(
+              "/en/latest/install.html#conda",
+            );
+            key(element, "ArrowUp");
+            expect(active().getAttribute("href")).to.equal(
+              "/en/latest/install.html#pip",
+            );
+
+            element.shadowRoot.querySelector("form").requestSubmit();
+            expect(followed).to.deep.equal(["/en/latest/install.html#pip"]);
+          });
+
+          it("remembers followed hits and lists them while the input is empty", async () => {
+            const element = await render();
+            await type(element, "pip");
+            element.shadowRoot.querySelector("a.hit-detail").click();
+            expect(
+              SearchAddon.getLocalStorage()["project-en-latest-recent-searches"]
+                .length,
+            ).to.equal(1);
+
+            await type(element, "");
+            expect(
+              element.shadowRoot
+                .querySelector(".results-title")
+                .textContent.trim(),
+            ).to.equal("Recent");
+            expect(
+              element.shadowRoot
+                .querySelector("a.hit-detail")
+                .getAttribute("href"),
+            ).to.equal("/en/latest/install.html#pip");
+
+            element.shadowRoot.querySelector("button.remove").click();
+            await elementUpdated(element);
+            expect(element.shadowRoot.querySelector(".results")).to.not.exist;
+          });
+
+          it("makes plain words fuzzy and leaves query syntax alone", () => {
+            expect(fuzzyQuery("conection pool to db")).to.equal(
+              "conection~2 pool~1 to db",
+            );
+            expect(
+              fuzzyQuery('"exact phrase" prefix* project:foo/latest doks~1'),
+            ).to.equal('"exact phrase" prefix* project:foo/latest doks~1');
+            expect(fuzzyQuery("v2.0 404 conf.py -exclude")).to.equal(
+              "v2.0 404 conf.py -exclude",
+            );
+            expect(fuzzyQuery("configuración")).to.equal("configuración~2");
+          });
+
+          it("sends fuzzy terms once Fuzzy search is ticked and remembers it", async () => {
+            const element = await render();
+            await type(element, "conection");
+            const fuzzy = [
+              ...element.shadowRoot.querySelectorAll(".filters label"),
+            ].find((l) => l.textContent.trim() === "Fuzzy search");
+            expect(fuzzy.querySelector("input").checked).to.be.false;
+
+            const sent = server.requests.length;
+            fuzzy.querySelector("input").click();
+            // The new request is debounced, like typing.
+            for (let i = 0; i < 20 && server.requests.length === sent; i++) {
+              await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            const query = decodeURIComponent(
+              server.requests.at(-1).url.replace(/\+/g, " "),
+            );
+            expect(query).to.contain("q=project:project/latest conection~2");
+
+            element.remove();
+            const again = await render();
+            await type(again, "conection");
+            const box = [
+              ...again.shadowRoot.querySelectorAll(".filters label"),
+            ].find((l) => l.textContent.trim() === "Fuzzy search");
+            expect(box.querySelector("input").checked).to.be.true;
+          });
+
+          it("offers the query syntax help when nothing matches", async () => {
+            payload = { results: [] };
+            const element = await render();
+            await type(element, "nothing");
+            expect(
+              element.shadowRoot.querySelector(".no-results a").href,
+            ).to.contain("server-side-search/syntax");
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

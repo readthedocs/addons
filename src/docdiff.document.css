@@ -11,6 +11,11 @@
   text-decoration: none;
 }
 
+/* Flyout v2's "Hide removals" option. */
+.readthedocs-diff-hide-removals .doc-diff-removed {
+  display: none;
+}
+
 .doc-diff-chunk-selected {
   background-color: rgba(254, 250, 212, 0.6);
 }

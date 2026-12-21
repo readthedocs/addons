@@ -7,7 +7,11 @@ import {
 import { html, nothing, LitElement } from "lit";
 import { default as objectPath } from "object-path";
 import styleSheet from "./filetreediff.css";
-import { DOCDIFF_URL_PARAM, DOCDIFF_CHUNK_URL_PARAM } from "./docdiff.js";
+import {
+  DOCDIFF_URL_PARAM,
+  DOCDIFF_CHUNK_URL_PARAM,
+  DOCDIFF_BASE_URL_PARAM,
+} from "./docdiff.js";
 import {
   EVENT_READTHEDOCS_ROOT_DOM_CHANGED,
   EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW,
@@ -17,6 +21,9 @@ import { getQueryParam } from "./utils";
 import { AddonBase } from "./utils";
 
 const SCROLL_OFFSET_Y = 0.1;
+
+export const VISUAL_DIFF_HELP_URL =
+  "https://docs.readthedocs.com/platform/stable/visual-diff.html";
 
 export class FileTreeDiffElement extends LitElement {
   static elementName = "readthedocs-filetreediff";
@@ -67,6 +74,11 @@ export class FileTreeDiffElement extends LitElement {
       if (this.docDiffEnabled) {
         url.searchParams.set(DOCDIFF_URL_PARAM, "true");
       }
+      // Keep comparing against the base the reader picked.
+      const baseVersion = getQueryParam(DOCDIFF_BASE_URL_PARAM);
+      if (baseVersion) {
+        url.searchParams.set(DOCDIFF_BASE_URL_PARAM, baseVersion);
+      }
       window.location.href = url.toString();
     }
   }
@@ -113,10 +125,26 @@ export class FileTreeDiffElement extends LitElement {
           />
           Show diff
         </label>
+        ${this.renderDocDiffBase()} ${this.renderDocDiffOptions()}
         ${this.renderArrows()}
       `;
     }
     return nothing;
+  }
+
+  /** Hook for a control that picks the version to diff against. */
+  renderDocDiffBase() {
+    return nothing;
+  }
+
+  /** Hook for extra options shown while the diff is on. */
+  renderDocDiffOptions() {
+    return nothing;
+  }
+
+  /** Hook: the marks that make up the chunks the arrows step through. */
+  getChunkSelector() {
+    return ".doc-diff-added, .doc-diff-removed";
   }
 
   previousChunk() {
@@ -168,12 +196,9 @@ export class FileTreeDiffElement extends LitElement {
     });
   }
 
-  render() {
+  /** The file selector. Subclasses can swap the control. */
+  renderFileSelect() {
     const diffData = objectPath.get(this.config, "addons.filetreediff.diff");
-    if (!diffData) {
-      return nothing;
-    }
-
     const currentUrl = this.getCurrentPageUrl();
     const renderSection = (files, label) => {
       if (!files.length) return nothing;
@@ -199,16 +224,26 @@ export class FileTreeDiffElement extends LitElement {
     );
 
     return html`
+      <select @change=${this.handleFileChange}>
+        <option value="" ?selected=${!hasCurrentFile} disabled>
+          Files changed
+        </option>
+        ${renderSection(diffData.added, "Added")}
+        ${renderSection(diffData.modified, "Changed")}
+      </select>
+    `;
+  }
+
+  render() {
+    const diffData = objectPath.get(this.config, "addons.filetreediff.diff");
+    if (!diffData) {
+      return nothing;
+    }
+
+    return html`
       <div>
         <div>
-          ${this.renderDocDiff()}
-          <select @change=${this.handleFileChange}>
-            <option value="" ?selected=${!hasCurrentFile} disabled>
-              Files changed
-            </option>
-            ${renderSection(diffData.added, "Added")}
-            ${renderSection(diffData.modified, "Changed")}
-          </select>
+          ${this.renderDocDiff()} ${this.renderFileSelect()}
           <a
             href="${this.config.versions.current.urls.vcs}"
             title="Go to pull request"
@@ -216,15 +251,19 @@ export class FileTreeDiffElement extends LitElement {
             class="version"
             >#${this.config.versions.current.slug}</a
           >
-          <a
-            href="https://docs.readthedocs.com/platform/stable/visual-diff.html"
-            title="Open documentation"
-            target="_blank"
-            >${this.iconCircleInfo.node[0]}</a
-          >
+          ${this.renderHelpLink()}
         </div>
       </div>
     `;
+  }
+
+  renderHelpLink() {
+    return html`<a
+      href="${VISUAL_DIFF_HELP_URL}"
+      title="Open documentation"
+      target="_blank"
+      >${this.iconCircleInfo.node[0]}</a
+    >`;
   }
 
   _handleDocDiffShow = (event) => {
@@ -236,9 +275,7 @@ export class FileTreeDiffElement extends LitElement {
   };
 
   getChunks() {
-    const chunks = document.querySelectorAll(
-      ".doc-diff-added, .doc-diff-removed",
-    );
+    const chunks = document.querySelectorAll(this.getChunkSelector());
     // These are the nodes we consider a "section for a chunk". The classes
     // `.doc-diff-*` are added to the _word_ that changed, but we want to
     // highlight the parent element of it, being a more important section of the

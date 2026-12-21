@@ -1,0 +1,155 @@
+<html>
+  <body>
+    <script type="module">
+      import { expect } from "@open-wc/testing";
+      import { runTests } from "@web/test-runner-mocha";
+      import {
+        ADDONS_V2_COOKIE,
+        ADDONS_V2_PARAM,
+        getAddonsV2Url,
+        handOffToAddonsV2,
+        isAddonsV2OptedIn,
+        persistAddonsV2OptIn,
+      } from "../src/addons-v2-loader";
+
+      const page = "https://project.readthedocs.io/en/latest/";
+      const withParam = (value) => `${page}?${ADDONS_V2_PARAM}=${value}`;
+
+      const setParam = (value) => {
+        const url = new URL(window.location.href);
+        if (value === null) {
+          url.searchParams.delete(ADDONS_V2_PARAM);
+        } else {
+          url.searchParams.set(ADDONS_V2_PARAM, value);
+        }
+        window.history.replaceState({}, "", url);
+      };
+      const clearCookie = () => {
+        document.cookie = `${ADDONS_V2_COOKIE}=; Path=/; Max-Age=0`;
+      };
+
+      runTests(() => {
+        beforeEach(() => {
+          setParam(null);
+          clearCookie();
+        });
+
+        afterEach(() => {
+          setParam(null);
+          clearCookie();
+        });
+
+        describe("Addons v2 opt-in", () => {
+          it("is off by default", () => {
+            expect(isAddonsV2OptedIn(page, "")).to.be.false;
+          });
+
+          it("turns on with the query param or the cookie", () => {
+            expect(isAddonsV2OptedIn(withParam("true"), "")).to.be.true;
+            expect(isAddonsV2OptedIn(page, `${ADDONS_V2_COOKIE}=true`)).to.be
+              .true;
+            expect(isAddonsV2OptedIn(page, `a=1; ${ADDONS_V2_COOKIE}=true`)).to
+              .be.true;
+          });
+
+          it("lets the query param override the cookie", () => {
+            expect(
+              isAddonsV2OptedIn(withParam("false"), `${ADDONS_V2_COOKIE}=true`),
+            ).to.be.false;
+          });
+
+          it("ignores other values", () => {
+            expect(isAddonsV2OptedIn(withParam("maybe"), "")).to.be.false;
+            expect(isAddonsV2OptedIn(page, `${ADDONS_V2_COOKIE}=yes`)).to.be
+              .false;
+          });
+
+          it("remembers the param in a cookie, and forgets it", () => {
+            persistAddonsV2OptIn(withParam("true"));
+            expect(isAddonsV2OptedIn(page, document.cookie)).to.be.true;
+
+            persistAddonsV2OptIn(withParam("false"));
+            expect(isAddonsV2OptedIn(page, document.cookie)).to.be.false;
+          });
+
+          it("leaves the cookie alone without the param", () => {
+            persistAddonsV2OptIn(withParam("true"));
+            persistAddonsV2OptIn(page);
+            expect(isAddonsV2OptedIn(page, document.cookie)).to.be.true;
+          });
+        });
+
+        describe("Addons v2 bundle URL", () => {
+          it("sits next to the production bundle, with its query", () => {
+            const script = {
+              src: "https://p.readthedocs.io/_/static/javascript/readthedocs-addons.js?abc",
+            };
+            expect(getAddonsV2Url(script)).to.equal(
+              "https://p.readthedocs.io/_/static/javascript/readthedocs-addons-v2.js?abc",
+            );
+          });
+
+          it("is unknown when the running bundle is not the production one", () => {
+            expect(getAddonsV2Url({ src: "https://cdn.example/other.js" })).to
+              .be.null;
+          });
+        });
+
+        describe("Hand-off", () => {
+          // Stands in for the production bundle's own <script> tag; a
+          // non-JavaScript type is never fetched or run.
+          let tag;
+          before(() => {
+            tag = document.createElement("script");
+            tag.type = "text/plain";
+            tag.src = "/static/readthedocs-addons.js";
+            document.head.appendChild(tag);
+          });
+          after(() => tag.remove());
+
+          const captureAppended = (fn) => {
+            // Keep the browser from actually fetching the bundle.
+            const append = document.head.appendChild;
+            let added = null;
+            document.head.appendChild = (node) => {
+              added = node;
+              return node;
+            };
+            try {
+              return [fn(), added];
+            } finally {
+              document.head.appendChild = append;
+            }
+          };
+
+          it("does nothing without an opt-in", () => {
+            const [handedOff, added] = captureAppended(handOffToAddonsV2);
+            expect(handedOff).to.be.false;
+            expect(added).to.be.null;
+          });
+
+          it("loads the v2 bundle when opted in, and remembers it", () => {
+            setParam("true");
+            const [handedOff, added] = captureAppended(handOffToAddonsV2);
+            expect(handedOff).to.be.true;
+            expect(added.src).to.match(/\/static\/readthedocs-addons-v2\.js$/);
+            expect(added.async).to.be.true;
+            expect(isAddonsV2OptedIn(page, document.cookie)).to.be.true;
+          });
+
+          it("falls back to the production addons if the bundle fails", () => {
+            setParam("true");
+            let fellBack = false;
+            const [, added] = captureAppended(() =>
+              handOffToAddonsV2(() => {
+                fellBack = true;
+              }),
+            );
+            added.dispatchEvent(new Event("error"));
+            expect(fellBack).to.be.true;
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
