@@ -11,6 +11,49 @@
       import * as hotkeys from "../src/hotkeys";
 
       let config;
+      let shadowHost;
+      let pageElement;
+
+      // Attach an open shadow root holding `innerHTML` to a neutral custom host
+      // (or to `tagName`), and return the root.
+      function createShadowHost(innerHTML, tagName = "x-shadow-host") {
+        shadowHost = document.createElement(tagName);
+        const root = shadowHost.attachShadow({ mode: "open" });
+        root.innerHTML = innerHTML;
+        document.body.append(shadowHost);
+        return root;
+      }
+
+      // Add the element in `html` to the page, outside any shadow root, and
+      // return it.
+      function createPageElement(html) {
+        const template = document.createElement("template");
+        template.innerHTML = html;
+        pageElement = template.content.firstElementChild;
+        document.body.append(pageElement);
+        return pageElement;
+      }
+
+      // Press the key with `code` and return how many of `eventNames` fired.
+      function pressKey(code, eventNames) {
+        const listener = sinon.fake();
+        for (const name of eventNames) {
+          document.addEventListener(name, listener);
+        }
+        const event = new Event("keydown");
+        event.code = code;
+        document.dispatchEvent(event);
+        for (const name of eventNames) {
+          document.removeEventListener(name, listener);
+        }
+        return listener.callCount;
+      }
+
+      const docDiffEvents = [
+        events.EVENT_READTHEDOCS_DOCDIFF_ADDED_REMOVED_SHOW,
+        events.EVENT_READTHEDOCS_DOCDIFF_HIDE,
+      ];
+      const searchEvents = [events.EVENT_READTHEDOCS_SEARCH_SHOW];
 
       runTests(async () => {
         beforeEach(() => {
@@ -33,6 +76,14 @@
 
         afterEach(() => {
           sinon.restore();
+          if (shadowHost) {
+            shadowHost.remove();
+            shadowHost = undefined;
+          }
+          if (pageElement) {
+            pageElement.remove();
+            pageElement = undefined;
+          }
         });
 
         describe("HotKeys tests", () => {
@@ -80,6 +131,93 @@
             document.dispatchEvent(event);
 
             expect(fakeFunction.calledOnce).to.be.true;
+          });
+        });
+
+        describe("HotKeys focus inside shadow roots", () => {
+          beforeEach(async () => {
+            new hotkeys.HotKeysAddon(config);
+            await elementUpdated(document.querySelector("readthedocs-hotkeys"));
+          });
+
+          it("fires when a button inside a shadow root is focused", () => {
+            const root = createShadowHost("<input /><button>Go</button>");
+            root.querySelector("button").focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(1);
+          });
+
+          it("does not fire when a text input inside a shadow root is focused", () => {
+            const root = createShadowHost("<input />");
+            root.querySelector("input").focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
+
+          it("does not fire when a listbox inside a shadow root is focused", () => {
+            const root = createShadowHost(
+              '<ul role="listbox" tabindex="-1"><li role="option">One</li></ul>',
+            );
+            root.querySelector("ul").focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
+
+          it("does not fire when focus is inside the search modal", () => {
+            const root = createShadowHost(
+              "<button>Close</button>",
+              "readthedocs-search",
+            );
+            root.querySelector("button").focus();
+
+            expect(pressKey("Slash", searchEvents)).to.equal(0);
+          });
+        });
+
+        describe("HotKeys focus in the page", () => {
+          beforeEach(async () => {
+            new hotkeys.HotKeysAddon(config);
+            await elementUpdated(document.querySelector("readthedocs-hotkeys"));
+          });
+
+          it("fires when a checkbox is focused", () => {
+            createPageElement('<input type="checkbox" />').focus();
+
+            expect(pressKey("Slash", searchEvents)).to.equal(1);
+          });
+
+          it("does not fire when a search input is focused", () => {
+            createPageElement('<input type="search" />').focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
+
+          it("does not fire when a number input is focused", () => {
+            createPageElement('<input type="number" />').focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
+
+          it("does not fire when a textarea is focused", () => {
+            createPageElement("<textarea></textarea>").focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
+
+          it("does not fire when a select is focused", () => {
+            createPageElement(
+              "<select><option>One</option><option>Two</option></select>",
+            ).focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
+          });
+
+          it("does not fire when a plaintext-only contenteditable is focused", () => {
+            createPageElement(
+              '<div contenteditable="plaintext-only">Text</div>',
+            ).focus();
+
+            expect(pressKey("KeyD", docDiffEvents)).to.equal(0);
           });
         });
       });
