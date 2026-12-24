@@ -224,6 +224,13 @@ waits for the person who made it.
   the bar with the classic flyout, and approved from screenshots: they say
   what each list is without a label. `<readthedocs-listbox>` takes a
   `leadingIcon` for this; it is skipped when `icon` replaces the text.
+- **The classic flyout's documented CSS variables customize the bar too.**
+  Ignoring them was a bug. Fonts always apply; colors apply to the dark theme
+  only, so a reader who picks light gets a readable bar (proposed by the agent,
+  accepted by Manuel). `flyout-v2.css` clears
+  the classic defaults first, or they would override the bar's own.
+  `--readthedocs-flyout-header-font-size` and `--readthedocs-flyout-link-color`
+  have no equivalent in the bar.
 - **Theme and Position are icons in Settings**, like Download. Theme shows
   the chosen theme: moon (dark), sun (light), circle-half-stroke (system,
   kept over a sun-and-moon icon that Font Awesome Free does not have and a
@@ -372,6 +379,8 @@ These were judgment calls made to fill gaps. They are fair game to change.
 - Theme-hardcoded `<readthedocs-notification>` elements get no config under
   v2, because the toast addon steps aside.
 - All strings are English.
+- A project that sets a light `--readthedocs-flyout-background-color` loses the
+  Read the Docs mark: it is white and only flips in the light theme.
 - The v2 file must be deployed next to `readthedocs-addons.js` wherever
   production serves it. Until it is, opted-in readers fall back to the
   classic addons (the hand-off's `onError`).
