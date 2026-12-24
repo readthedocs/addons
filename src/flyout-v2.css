@@ -1,10 +1,29 @@
 /* Flyout v2: a single bar hosting the active addon's UI */
 
 @layer defaults {
+  /* Projects customize the classic flyout with these documented variables,
+   * and the bar honours them below. Clear the classic defaults first, or they
+   * would always win over the bar's own. A project's CSS is not in this layer,
+   * so its values survive. */
+  :root,
+  :root[data-readthedocs-tool="antora"] {
+    --readthedocs-flyout-font-family: initial;
+    --readthedocs-flyout-font-size: initial;
+    --readthedocs-flyout-color: initial;
+    --readthedocs-flyout-background-color: initial;
+    --readthedocs-flyout-current-version-color: initial;
+    --readthedocs-flyout-section-heading-color: initial;
+    --readthedocs-flyout-item-link-color: initial;
+  }
+
   :root {
-    --readthedocs-flyout-v2-font-family: var(--readthedocs-font-family);
-    --readthedocs-flyout-v2-font-size: calc(
-      var(--readthedocs-font-size) * 0.85
+    --readthedocs-flyout-v2-font-family: var(
+      --readthedocs-flyout-font-family,
+      var(--readthedocs-font-family)
+    );
+    --readthedocs-flyout-v2-font-size: var(
+      --readthedocs-flyout-font-size,
+      calc(var(--readthedocs-font-size) * 0.85)
     );
     --readthedocs-flyout-v2-line-height: 1.4em;
     --readthedocs-flyout-v2-row-height: 2.4em;
@@ -20,13 +39,28 @@
     /* Gap between the bar and the cards that drop out of it. */
     --readthedocs-flyout-v2-overlay-gap: 0.4em;
 
-    --readthedocs-flyout-v2-color: rgb(220, 220, 220);
-    --readthedocs-flyout-v2-muted-color: rgb(150, 150, 150);
-    --readthedocs-flyout-v2-background-color: rgb(39, 39, 37);
-    --readthedocs-flyout-v2-active-color: #27ae60;
+    --readthedocs-flyout-v2-color: var(
+      --readthedocs-flyout-color,
+      rgb(220, 220, 220)
+    );
+    --readthedocs-flyout-v2-muted-color: var(
+      --readthedocs-flyout-section-heading-color,
+      rgb(150, 150, 150)
+    );
+    --readthedocs-flyout-v2-background-color: var(
+      --readthedocs-flyout-background-color,
+      rgb(39, 39, 37)
+    );
+    --readthedocs-flyout-v2-active-color: var(
+      --readthedocs-flyout-current-version-color,
+      #27ae60
+    );
     --readthedocs-flyout-v2-hover-background-color: rgba(255, 255, 255, 0.08);
     --readthedocs-flyout-v2-field-background-color: rgba(255, 255, 255, 0.1);
-    --readthedocs-flyout-v2-item-link-color: rgb(252, 252, 252);
+    --readthedocs-flyout-v2-item-link-color: var(
+      --readthedocs-flyout-item-link-color,
+      rgb(252, 252, 252)
+    );
     --readthedocs-flyout-v2-divider-color: #413d3d;
     /* The line left along the edge while the bar is hidden. */
     --readthedocs-flyout-v2-handle-color: var(

@@ -692,6 +692,63 @@
             );
           });
 
+          describe("classic flyout CSS variables", () => {
+            let projectStyles;
+            const customize = (css) => {
+              projectStyles = document.createElement("style");
+              projectStyles.textContent = `:root { ${css} }`;
+              document.head.append(projectStyles);
+            };
+            const containerStyle = (element) => {
+              const container = root(element).querySelector(".container");
+              // Color changes animate; look at where they end.
+              container.getAnimations().forEach((a) => a.finish());
+              return getComputedStyle(container);
+            };
+
+            afterEach(() => projectStyles?.remove());
+
+            it("keep the bar's own look when a project sets none", async () => {
+              const style = containerStyle(await render(config));
+              expect(style.color).to.equal("rgb(220, 220, 220)");
+              expect(style.fontSize).to.equal("13.6px");
+            });
+
+            it("customize the bar", async () => {
+              customize(`
+                --readthedocs-flyout-font-size: 20px;
+                --readthedocs-flyout-font-family: monospace;
+                --readthedocs-flyout-background-color: rgb(1, 2, 3);
+                --readthedocs-flyout-color: rgb(4, 5, 6);
+              `);
+              const style = containerStyle(await render(config));
+              expect(style.fontSize).to.equal("20px");
+              expect(style.fontFamily).to.equal("monospace");
+              expect(style.backgroundColor).to.equal("rgb(1, 2, 3)");
+              expect(style.color).to.equal("rgb(4, 5, 6)");
+            });
+
+            it("leave the colors of the light theme alone", async () => {
+              customize(`
+                --readthedocs-flyout-font-size: 20px;
+                --readthedocs-flyout-background-color: rgb(1, 2, 3);
+              `);
+              flyoutV2.FlyoutV2Addon.setLocalStorage({ theme: "light" });
+              const style = containerStyle(await render(config));
+              expect(style.fontSize).to.equal("20px");
+              expect(style.backgroundColor).to.equal("rgb(252, 252, 252)");
+            });
+
+            it("give way to the bar's own variables", async () => {
+              customize(`
+                --readthedocs-flyout-font-size: 20px;
+                --readthedocs-flyout-v2-font-size: 10px;
+              `);
+              const style = containerStyle(await render(config));
+              expect(style.fontSize).to.equal("10px");
+            });
+          });
+
           it("shows the chosen theme as its icon", async () => {
             const element = await render(config);
             await pick(element, "Settings");
