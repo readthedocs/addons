@@ -669,6 +669,43 @@
             ).to.equal("up");
           });
 
+          describe("position set by the theme", () => {
+            let themeFlyout;
+
+            beforeEach(() => {
+              themeFlyout = document.createElement("readthedocs-flyout");
+              themeFlyout.setAttribute("position", "bottom-left");
+              document.body.append(themeFlyout);
+            });
+
+            afterEach(() => themeFlyout.remove());
+
+            it("is used when the dashboard has none", async () => {
+              const element = await render(config);
+              expect(element.position).to.equal("bottom-left");
+            });
+
+            it("gives way to the dashboard's", async () => {
+              config.addons.flyout.position = "top-right";
+              const element = await render(config);
+              expect(element.position).to.equal("top-right");
+            });
+
+            it("gives way to the reader's", async () => {
+              flyoutV2.FlyoutV2Addon.setLocalStorage({
+                position: "bottom-right",
+              });
+              const element = await render(config);
+              expect(element.position).to.equal("bottom-right");
+            });
+
+            it("is ignored when it is not a known position", async () => {
+              themeFlyout.setAttribute("position", "middle");
+              const element = await render(config);
+              expect(element.position).to.equal("top-center");
+            });
+          });
+
           it("persists the theme chosen in settings", async () => {
             const element = await render(config);
             await pick(element, "Settings");

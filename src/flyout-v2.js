@@ -91,6 +91,18 @@ function toAppUrl(url) {
 }
 
 /**
+ * The position a theme author set on the classic flyout's element, which is
+ * documented: `<readthedocs-flyout position="bottom-left">`. The classic
+ * flyout is not registered here, so read the attribute from the page.
+ */
+function getThemePosition() {
+  const position = document
+    .querySelector("readthedocs-flyout[position]")
+    ?.getAttribute("position");
+  return POSITIONS.includes(position) ? position : null;
+}
+
+/**
  * Flyout v2: a single bar that hosts the active addon's UI inline.
  *
  * The main view puts search next to the build's details: language,
@@ -226,7 +238,7 @@ export class FlyoutV2Element extends LitElement {
     );
     this.position = POSITIONS.includes(stored.position)
       ? stored.position
-      : dashboardPosition || DEFAULT_POSITION;
+      : dashboardPosition || getThemePosition() || DEFAULT_POSITION;
     this.theme = THEMES.includes(stored.theme) ? stored.theme : DEFAULT_THEME;
     this.autoHide = stored.autoHide !== false;
 

@@ -174,6 +174,13 @@ waits for the person who made it.
 
 #### The bar itself
 
+- **The bar sits at the top center by default.** Deliberate, although the
+  classic flyout defaults to the bottom right and the user docs say so. The
+  docs need updating when v2 replaces the classic flyout.
+- **A theme's position still counts.** `<readthedocs-flyout position="…">` is
+  documented for theme authors, and ignoring it was a bug. The order, proposed
+  by the agent and accepted by Manuel: the reader's choice, the dashboard, the
+  theme, the default.
 - **The Read the Docs mark is drawn at 1.4em and 85% opacity.** At the icons'
   1em it looked smudged: its detail does not survive below about 1.4em.
 - **The Read the Docs mark opens in a new tab**, like the other links that
