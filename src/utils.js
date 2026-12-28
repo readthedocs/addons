@@ -447,15 +447,13 @@ export class DocumentationTool {
   constructor() {
     this.documentationTool = this.getDocumentationTool();
     this.documentationTheme = this.getDocumentationTheme();
-    this.documentationThemeMode = this.getDocumentationThemeMode();
+    this.connectEvents();
 
     console.debug(`Documentation tool detected: ${this.documentationTool}`);
     console.debug(`Documentation theme detected: ${this.documentationTheme}`);
     console.debug(
       `Documentation theme mode detected: ${this.documentationThemeMode}`,
     );
-
-    this.connectEvents();
   }
 
   /**
@@ -473,21 +471,32 @@ export class DocumentationTool {
     //   - PyData Sphinx Theme: `document.html.data-theme` and `document.html.data-mode`
     //   - Shibuya Sphinx Theme: `document.html.data-color`
     //   - mystmd: `document.html.class`
+    //   - Material for MkDocs: `document.body.data-md-color-scheme`
 
-    const config = { attributes: true, childList: false, subtree: false };
-    const callback = (mutationList, observer) => {
-      console.debug("Observed element mutated.", mutationList, observer);
-      for (const mutation of mutationList) {
-        if (mutation.type === "attributes") {
-          this.documentationThemeMode = this.getDocumentationThemeMode();
-        }
-      }
+    const updateThemeMode = () => {
+      this.documentationThemeMode = this.getDocumentationThemeMode();
+      document.documentElement.dataset.readthedocsThemeMode =
+        this.documentationThemeMode;
     };
-    const observer = new MutationObserver(callback);
+
+    const config = {
+      attributeFilter: [
+        "class",
+        "data-theme",
+        "data-mode",
+        "data-color",
+        "data-md-color-scheme",
+      ],
+    };
+    const observer = new MutationObserver(updateThemeMode);
     // <html> element
     observer.observe(document.documentElement, config);
     // <body> element
     observer.observe(document.body, config);
+    window
+      .matchMedia("(prefers-color-scheme: dark)")
+      .addEventListener("change", updateThemeMode);
+    updateThemeMode();
   }
 
   /**
@@ -676,6 +685,10 @@ export class DocumentationTool {
     }
     if (theme === undefined) {
       theme = document.querySelector("html.light") ? "light" : undefined;
+    }
+    if (theme === undefined) {
+      const materialThemes = { slate: "dark", default: "light" };
+      theme = materialThemes[document.body.dataset.mdColorScheme];
     }
 
     if (Object.keys(themes).includes(theme)) {

@@ -1,16 +1,36 @@
-.doc-diff-added {
-  background-color: rgb(171, 242, 188);
-  text-decoration: none;
+@layer defaults {
+  :where(.doc-diff-added, .doc-diff-removed, .doc-diff-chunk-selected) {
+    color-scheme: light dark;
+    color: light-dark(rgb(36 41 47), rgb(244 240 232));
+  }
+
+  :root[data-readthedocs-theme-mode="light-mode"]
+    :where(.doc-diff-added, .doc-diff-removed, .doc-diff-chunk-selected) {
+    color-scheme: light;
+  }
+
+  :root[data-readthedocs-theme-mode="dark-mode"]
+    :where(.doc-diff-added, .doc-diff-removed, .doc-diff-chunk-selected) {
+    color-scheme: dark;
+  }
+
+  .doc-diff-added {
+    background-color: rgb(171 242 188);
+    background-color: light-dark(rgb(171 242 188), rgb(23 63 44));
+  }
+
+  .doc-diff-removed {
+    background-color: rgb(255 129 130 / 40%);
+    background-color: light-dark(rgb(255 129 130 / 40%), rgb(80 44 52));
+  }
+
+  .doc-diff-chunk-selected {
+    background-color: rgb(254 250 212 / 60%);
+    background-color: light-dark(rgb(254 250 212 / 60%), rgb(74 58 22));
+  }
 }
 
-.doc-diff-modified {
-}
-
+.doc-diff-added,
 .doc-diff-removed {
-  background-color: rgba(255, 129, 130, 0.4);
   text-decoration: none;
-}
-
-.doc-diff-chunk-selected {
-  background-color: rgba(254, 250, 212, 0.6);
 }
