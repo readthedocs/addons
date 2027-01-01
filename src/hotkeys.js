@@ -8,6 +8,19 @@ import {
   EVENT_READTHEDOCS_DOCDIFF_HIDE,
 } from "./events";
 
+// Input types that don't take text, so focus on them isn't typing.
+const NON_TEXT_INPUT_TYPES = [
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+];
+
 export class HotKeysElement extends LitElement {
   static elementName = "readthedocs-hotkeys";
 
@@ -42,18 +55,40 @@ export class HotKeysElement extends LitElement {
     this.searchHotKeyEnabled = this.config.addons.hotkeys.search.enabled;
   }
 
-  isInput(element) {
+  // Return the innermost focused element, following open shadow roots down
+  // from `document.activeElement`, which is only the shadow host.
+  getFocusedElement() {
+    let element = document.activeElement;
+    while (element && element.shadowRoot && element.shadowRoot.activeElement) {
+      element = element.shadowRoot.activeElement;
+    }
+    return element;
+  }
+
+  // Whether the reader is typing, so single-key hotkeys must not fire.
+  isTyping() {
+    // Focus anywhere inside the search modal counts as typing.
+    if (document.activeElement?.tagName === "READTHEDOCS-SEARCH") {
+      return true;
+    }
+
+    const element = this.getFocusedElement();
+    if (!element) {
+      return false;
+    }
     return (
-      element.tagName === "INPUT" ||
+      (element.tagName === "INPUT" &&
+        !NON_TEXT_INPUT_TYPES.includes(element.type)) ||
       element.tagName === "TEXTAREA" ||
-      element.tagName === "READTHEDOCS-SEARCH" ||
-      element.contentEditable === "true"
+      element.tagName === "SELECT" ||
+      element.getAttribute("role") === "listbox" ||
+      element.isContentEditable
     );
   }
 
   _handleKeydown = (e) => {
     // Close docdiff with single-stroke `d` (no Ctrl, no Shift, no Alt and no Meta)
-    // (I'm checking `document.activeElement` to check if it not inside an INPUT to avoid enable/disable while typing on forms)
+    // (I'm checking the focused element, inside shadow roots too, to check it's not an INPUT to avoid enable/disable while typing on forms)
     // Read more about these decisions at https://github.com/readthedocs/addons/issues/80
 
     let event;
@@ -63,7 +98,7 @@ export class HotKeysElement extends LitElement {
       this.docDiffHotKeyEnabled &&
       keyboardEventToString(e) ===
         this.config.addons.hotkeys.doc_diff.trigger &&
-      !this.isInput(document.activeElement)
+      !this.isTyping()
     ) {
       if (this.docDiffEnabled) {
         event = new CustomEvent(EVENT_READTHEDOCS_DOCDIFF_HIDE);
@@ -76,7 +111,7 @@ export class HotKeysElement extends LitElement {
     if (
       this.searchHotKeyEnabled &&
       keyboardEventToString(e) === this.config.addons.hotkeys.search.trigger &&
-      !this.isInput(document.activeElement)
+      !this.isTyping()
     ) {
       event = new CustomEvent(EVENT_READTHEDOCS_SEARCH_SHOW);
     }
